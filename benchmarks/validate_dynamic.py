@@ -33,6 +33,7 @@ def validate_case(sample, expected_status, expected_reason, expected_exit, recor
         'exit_code': sample['exit_code'] == expected_exit,
         'status': report['status'] == expected_status,
         'reason': report['reason'] == expected_reason,
+        'verification_mode': report['verification_mode'] == 'strict',
         'records': [stage['records'] for stage in report['stages']] == records,
         'scope': report['scope'] == scope,
         'source_integrity': report['source_unchanged'] is True,
@@ -81,6 +82,7 @@ def main():
             print(f'Running dynamic cloud scenario: {label}', flush=True)
             report_path = private / f'{label}.json'
             command = [sys.executable, str(ROOT / 'microscope.py'), '--dynamic', '--cloud',
+                       '--verification', 'strict',
                        '--rows', '100000', '--out', str(report_path), *options]
             sample = {'scenario': label, 'cli_options': options, 'status': 'running'}
             evidence['samples'].append(sample)

@@ -102,7 +102,6 @@ class TestDynamicLoop(unittest.TestCase):
             (request(2088, [1], 'salaries'), 'table_not_authorized'),
             (request(3000, [1]), 'evidence_does_not_support_expansion'),
             (request(3000, [2]), 'evidence_not_visible'),
-            (request(3000, [3]), 'evidence_does_not_support_expansion'),
             (request(2088, [999]), 'evidence_not_visible'),
             (request(1024, [1]), 'account_already_in_scope'),
         ):
@@ -173,11 +172,15 @@ class TestDynamicLoop(unittest.TestCase):
 
     def test_fabricated_findings_fail_independent_verification(self):
         self.seed([(1, 1024, 2088, 500)])
-        action = {'action': 'finish', 'findings': {'target': 1024, 'outgoing_cents': 0,
+        action = {'action': 'finish', 'reason': 'Finished', 'unresolved_leads': [2088],
+                  'findings': {'target': 1024, 'outgoing_cents': 0,
                                                  'outgoing_by_account_cents': {'1024': 0}}}
         result, _ = self.run_case(WorkerDouble(lambda data: action))
         self.assertEqual(result['status'], 'verification_failed')
         self.assertFalse(result['baseline_match'])
+        self.assertFalse(result['numerical_verified'])
+        self.assertTrue(result['disclosure_complete'])
+        self.assertIsNone(result['investigation_complete'])
 
     def test_invalid_actions_cannot_change_limits_or_run_shell(self):
         self.seed([])

@@ -14,7 +14,7 @@ from unittest.mock import patch
 
 from infrastructure.archil_backend import ArchilBackend, execute_job, validate_result, write_private
 from infrastructure.local_backend import BackendError, BackendTimeout, LocalBackend
-from worker import analyze_dynamic
+from worker import analyze_dynamic, summarize
 
 
 class FakeApiError(Exception):
@@ -43,10 +43,12 @@ class FakeDisk:
         self.executions.append((command, options))
         arguments = shlex.split(command)
         execution_id = arguments[arguments.index('--execution-id') + 1]
+        observe = '--observe' in arguments
         if not self.skip_write:
             self.files[f'result-{execution_id}.json'] = json.dumps({
                 'execution_id': 'old-execution' if self.wrong_execution_id else execution_id,
-                'action': analyze_dynamic(json.loads(self.files['data.json'])),
+                'observation' if observe else 'action':
+                    (summarize if observe else analyze_dynamic)(json.loads(self.files['data.json'])),
             }).encode()
         return SimpleNamespace(
             wait=lambda: SimpleNamespace(exit_code=self.exit_code, status='completed'),
@@ -112,9 +114,11 @@ class TestLocalBackend(unittest.TestCase):
             def run(command, **options):
                 self.assertNotIn('ARCHIL_API_KEY', options['env'])
                 self.assertNotIn('DATABASE_URL', options['env'])
+                self.assertNotIn('OPENAI_API_KEY', options['env'])
                 (backend.work / 'result.json').write_text('{}')
                 return SimpleNamespace(returncode=0)
-            with patch.dict(os.environ, {'ARCHIL_API_KEY': 'offline-key', 'DATABASE_URL': 'private'}):
+            with patch.dict(os.environ, {'ARCHIL_API_KEY': 'offline-key', 'DATABASE_URL': 'private',
+                                        'OPENAI_API_KEY': 'offline-llm-key'}):
                 with patch('infrastructure.local_backend.subprocess.run', side_effect=run):
                     backend.run(b'{}', 1)
         finally:
@@ -164,6 +168,25 @@ class TestArchilBackend(unittest.TestCase):
                        b'{"execution_id":"a","action":{"value":NaN}}'):
             with self.subTest(output=output), self.assertRaises(BackendError):
                 validate_result(output, 'a')
+
+    def test_cloud_compute_only_mode_keeps_network_policy_and_freshness(self):
+        execute_job({**self.job(), 'compute_only': True}, self.client, self.network)
+        command, options = self.disk.executions[0]
+        self.assertIn('--observe', command)
+        self.assertNotIn('env', options)
+        self.assertIs(options['network'], self.network)
+        output = json.loads((self.work / 'result.json').read_text())
+        self.assertEqual(output['findings']['target'], 1024)
+        self.assertNotIn('action', output)
+        self.disk.skip_write = True
+        with self.assertRaisesRegex(BackendError, 'worker_result_missing'):
+            execute_job({**self.job(), 'compute_only': True}, self.client, self.network)
+        execute_job(self.job('cleanup'), self.client, self.network)
+        self.assertTrue(self.disk.deleted)
+
+    def test_observation_envelope_cannot_be_replaced_by_an_action(self):
+        with self.assertRaisesRegex(BackendError, 'invalid_worker_result'):
+            validate_result(b'{"execution_id":"a","action":{}}', 'a', 'observation')
 
     def test_disk_persists_and_each_round_has_timeout_network_policy(self):
         execute_job(self.job(), self.client, self.network)

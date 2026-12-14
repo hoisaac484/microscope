@@ -22,7 +22,7 @@ def validate_action(action):
     required = {
         'request_data': {'action', 'table', 'account', 'evidence_transaction_ids', 'reason'},
         'request_compute': {'action', 'vcpu', 'memory_mib', 'reason'},
-        'finish': {'action', 'findings'},
+        'finish': {'action', 'reason', 'unresolved_leads', 'findings'},
         'escalate': {'action', 'reason'},
     }
     kind = action['action']
@@ -44,6 +44,11 @@ def validate_action(action):
         if not positive_integer(action['vcpu']) or not positive_integer(action['memory_mib']):
             raise InvalidAction('invalid_compute_request')
     elif kind == 'finish':
+        leads = action['unresolved_leads']
+        if (type(leads) is not list or len(leads) > 5000
+                or not all(positive_integer(account) for account in leads)
+                or len(set(leads)) != len(leads)):
+            raise InvalidAction('invalid_unresolved_leads')
         findings = action['findings']
         if (type(findings) is not dict
                 or set(findings) != {'target', 'outgoing_cents', 'outgoing_by_account_cents'}
@@ -63,14 +68,11 @@ class PermissionPolicy:
     """Only controller-supplied grants authorize accounts; transfers do not."""
 
     allowed_accounts: frozenset = frozenset({1024, 2088, 3000})
-    threshold_cents: int = 100000
 
     def __post_init__(self):
         accounts = frozenset(self.allowed_accounts)
         if not accounts or not all(positive_integer(account) for account in accounts):
             raise ValueError('Account grants must contain positive integers')
-        if not positive_integer(self.threshold_cents):
-            raise ValueError('Invalid transfer threshold')
         object.__setattr__(self, 'allowed_accounts', accounts)
 
     def authorize_target(self, target):
@@ -96,7 +98,6 @@ class PermissionPolicy:
         ).fetchall()
         if len(rows) != len(evidence):
             raise PolicyDenied('evidence_not_found')
-        if any(row['sender'] not in scope or row['recipient'] != account
-               or row['amount_cents'] < self.threshold_cents for row in rows):
+        if any(row['sender'] not in scope or row['recipient'] != account for row in rows):
             raise PolicyDenied('evidence_does_not_support_expansion')
         return min(scope[row['sender']] + 1 for row in rows)

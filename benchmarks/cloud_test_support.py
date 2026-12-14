@@ -28,7 +28,7 @@ def load_sdk():
 def source_hashes():
     """Hash explicit source directories using project-relative path identifiers."""
     paths = set(ROOT.glob('*.py'))
-    for directory in ('benchmarks', 'core', 'infrastructure', 'tests'):
+    for directory in ('benchmarks', 'core', 'infrastructure', 'agents', 'examples', 'tests'):
         paths.update((ROOT / directory).rglob('*.py'))
     return {
         path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -39,9 +39,10 @@ def source_hashes():
 def redacted(value):
     """Remove management credentials and disk identifiers from public evidence."""
     text = json.dumps(value)
-    secret = os.environ.get('ARCHIL_API_KEY')
-    if secret:
-        text = text.replace(json.dumps(secret)[1:-1], '[REDACTED]')
+    for name in ('ARCHIL_API_KEY', 'OPENAI_API_KEY'):
+        secret = os.environ.get(name)
+        if secret:
+            text = text.replace(json.dumps(secret)[1:-1], '[REDACTED]')
     text = re.sub(r'dsk-[A-Za-z0-9_-]+', '[DISK ID REDACTED]', text)
     return json.loads(text)
 

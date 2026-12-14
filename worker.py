@@ -93,9 +93,50 @@ def analyze_dynamic(data):
     }
     return {
         'action': 'finish',
+        'reason': 'No unvisited outgoing account meets the deterministic high-value rule',
+        'unresolved_leads': sorted({row['recipient'] for row in data['transactions']
+                                    if row['sender'] in scope and row['recipient'] not in scope}),
         'findings': {'target': data['target'],
                      'outgoing_cents': totals[str(data['target'])],
                      'outgoing_by_account_cents': totals},
+    }
+
+
+def summarize(data):
+    """Compute approved totals and payment groups without choosing an action.
+
+    Amounts remain integer cents. Each edge summarizes every visible outgoing
+    payment; up to 32 earliest evidence IDs are included, with sampling explicit.
+    The high-value evidence field supports the existing baseline strategy only.
+    """
+    scope = set(data['scope'])
+    totals = {str(account): 0 for account in sorted(scope)}
+    groups = {}
+    for row in sorted(data['transactions'], key=lambda row: row['id']):
+        if row['sender'] not in scope:
+            continue
+        totals[str(row['sender'])] += row['amount_cents']
+        key = (row['sender'], row['recipient'])
+        edge = groups.setdefault(key, {
+            'sender': row['sender'], 'recipient': row['recipient'], 'count': 0,
+            'total_cents': 0, 'max_cents': row['amount_cents'],
+            'evidence_transaction_ids': [], 'evidence_sampled': False,
+            'high_value_evidence_id': None,
+        })
+        edge['count'] += 1
+        edge['total_cents'] += row['amount_cents']
+        edge['max_cents'] = max(edge['max_cents'], row['amount_cents'])
+        if len(edge['evidence_transaction_ids']) < 32:
+            edge['evidence_transaction_ids'].append(row['id'])
+        else:
+            edge['evidence_sampled'] = True
+        if row['amount_cents'] >= data['threshold_cents'] and edge['high_value_evidence_id'] is None:
+            edge['high_value_evidence_id'] = row['id']
+    return {
+        'findings': {'target': data['target'], 'outgoing_cents': totals[str(data['target'])],
+                     'outgoing_by_account_cents': totals},
+        'edges': [groups[key] for key in sorted(groups)],
+        'visible_records': len(data['transactions']),
     }
 
 
@@ -105,16 +146,18 @@ def main():
     data = json.loads(input_path.read_text())
 
     output_path = input_path.with_name("result.json")
-    if sys.argv[2] == '--dynamic':
+    if sys.argv[2] in ('--dynamic', '--observe'):
         parser = argparse.ArgumentParser(description='Run the deterministic dynamic worker')
         parser.add_argument('--execution-id')
         args = parser.parse_args(sys.argv[3:])
         if args.execution_id is not None and not re.fullmatch(r'[0-9a-f]{32}', args.execution_id):
             parser.error('--execution-id must be 32 lowercase hexadecimal characters')
-        result = analyze_dynamic(data)
+        observe = sys.argv[2] == '--observe'
+        result = summarize(data) if observe else analyze_dynamic(data)
         if args.execution_id is not None:
             output_path = input_path.with_name(f'result-{args.execution_id}.json')
-            result = {'execution_id': args.execution_id, 'action': result}
+            result = {'execution_id': args.execution_id,
+                      'observation' if observe else 'action': result}
     else:
         result = analyze(data, data["target"], int(sys.argv[2]))
 

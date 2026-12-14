@@ -10,6 +10,14 @@ SETTING_NAMES = {'ARCHIL_API_KEY', 'ARCHIL_REGION'}
 
 def load_archil_environment(project_root=None):
     """Read optional .env settings; explicit environment variables take priority."""
+    load_settings(SETTING_NAMES, project_root)
+    os.environ.setdefault('ARCHIL_REGION', 'aws-us-east-1')
+    if not os.environ.get('ARCHIL_API_KEY'):
+        raise RuntimeError('Set ARCHIL_API_KEY in your environment or local .env')
+
+
+def load_settings(names, project_root=None):
+    """Load only the requested names, without exposing values or evaluating shell."""
     root = Path(project_root) if project_root is not None else ROOT
     environment_file = root / '.env'
     if environment_file.is_file():
@@ -21,7 +29,7 @@ def load_archil_environment(project_root=None):
                 line = line[7:].lstrip()
             name, separator, value = line.partition('=')
             name = name.strip()
-            if not separator or name not in SETTING_NAMES:
+            if not separator or name not in names:
                 continue
             # Parse quoting and comments; never evaluate substitutions or commands.
             try:
@@ -31,7 +39,3 @@ def load_archil_environment(project_root=None):
             if len(parts) > 1:
                 raise ValueError(f'Invalid {name} setting in .env')
             os.environ.setdefault(name, parts[0] if parts else '')
-
-    os.environ.setdefault('ARCHIL_REGION', 'aws-us-east-1')
-    if not os.environ.get('ARCHIL_API_KEY'):
-        raise RuntimeError('Set ARCHIL_API_KEY in your environment or local .env')

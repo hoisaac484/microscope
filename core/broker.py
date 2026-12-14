@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from pathlib import Path
+from agents.deterministic import THRESHOLD_CENTS
 
 class ScopedBroker:
     def __init__(self, path, target, policy, budget):
@@ -37,7 +38,7 @@ class ScopedBroker:
             'target': self.target,
             'scope': accounts,
             'depths': {str(account): scope[account] for account in accounts},
-            'threshold_cents': self.policy.threshold_cents,
+            'threshold_cents': THRESHOLD_CENTS,
             'transactions': [dict(row) for row in rows],
         }
         payload = json.dumps(data).encode('utf-8')

@@ -26,7 +26,7 @@ def write_private(path, value):
     temporary.replace(path)
 
 
-def validate_result(output, execution_id):
+def validate_result(output, execution_id, field='action'):
     """Reject missing/mismatched envelopes before returning an action upstream."""
     if len(output) > MAX_RESULT_BYTES:
         raise BackendError('worker_result_too_large')
@@ -46,19 +46,20 @@ def validate_result(output, execution_id):
         envelope = json.loads(output, object_pairs_hook=unique_object, parse_constant=reject_constant)
     except (ValueError, UnicodeError, RecursionError):
         raise BackendError('invalid_worker_result') from None
-    if type(envelope) is not dict or set(envelope) != {'execution_id', 'action'}:
+    if type(envelope) is not dict or set(envelope) != {'execution_id', field}:
         raise BackendError('invalid_worker_result')
     if envelope['execution_id'] != execution_id:
         raise BackendError('worker_execution_id_mismatch')
-    if type(envelope['action']) is not dict:
+    if type(envelope[field]) is not dict:
         raise BackendError('invalid_worker_result')
-    return json.dumps(envelope['action']).encode('utf-8')
+    return json.dumps(envelope[field]).encode('utf-8')
 
 
 class ArchilBackend:
     mode = 'archil dynamic'
 
-    def __init__(self, cleanup_timeout_seconds=10, inventory_directory=None):
+    def __init__(self, cleanup_timeout_seconds=10, inventory_directory=None, compute_only=False):
+        self.compute_only = compute_only
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-cloud-controller-')
         self.work = Path(self.directory.name)
         private = Path(inventory_directory) if inventory_directory is not None else ROOT / '.venv'
@@ -74,7 +75,7 @@ class ArchilBackend:
         job = self.work / 'job.json'
         write_private(job, {'operation': operation, 'inventory': str(self.inventory),
                             'work': str(self.work), 'timeout_seconds': timeout,
-                            'deadline': deadline})
+                            'deadline': deadline, 'compute_only': self.compute_only})
         error_path = self.work / 'error.json'
         error_path.unlink(missing_ok=True)
         remaining = deadline - time.monotonic()
@@ -188,8 +189,9 @@ def execute_job(job, client, network):
     seconds = math.floor(min(remaining(), 300))
     if seconds < 1:
         raise BackendTimeout('runtime_limit_reached')
+    stage = '--observe' if job.get('compute_only') else '--dynamic'
     process = disk.exec(
-        'python3 /mnt/archil/worker.py /mnt/archil/data.json --dynamic '
+        f'python3 /mnt/archil/worker.py /mnt/archil/data.json {stage} '
         f'--execution-id {execution_id}',
         stream=True, base_image='python:3.13', vcpu_count=1, mem_size_mib=2048,
         network=network, timeout_seconds=seconds,
@@ -218,7 +220,7 @@ def execute_job(job, client, network):
             raise BackendError('worker_result_missing') from None
         raise
     remaining()
-    action = validate_result(output, execution_id)
+    action = validate_result(output, execution_id, 'observation' if job.get('compute_only') else 'action')
     (work / 'result.json').write_bytes(action)
     execution['status'] = 'result_validated'
     write_private(inventory, state)

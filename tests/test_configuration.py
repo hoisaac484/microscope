@@ -51,7 +51,8 @@ class TestConfiguration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for name in ('microscope.py', 'benchmarks/probe.py', 'core/budget.py',
-                         'infrastructure/local_backend.py', 'tests/probe.py', '.venv/private.py'):
+                         'infrastructure/local_backend.py', 'agents/prompts.py', 'examples/scenarios.py',
+                         'tests/probe.py', '.venv/private.py'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('# fixture\n')
@@ -59,7 +60,7 @@ class TestConfiguration(unittest.TestCase):
                 fingerprints = source_hashes()
             self.assertEqual(set(fingerprints), {
                 'microscope.py', 'benchmarks/probe.py', 'core/budget.py',
-                'infrastructure/local_backend.py', 'tests/probe.py',
+                'infrastructure/local_backend.py', 'agents/prompts.py', 'examples/scenarios.py', 'tests/probe.py',
             })
 
 

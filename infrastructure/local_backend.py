@@ -31,7 +31,8 @@ def read_result(path):
 class LocalBackend:
     mode = 'local dynamic simulation'
 
-    def __init__(self):
+    def __init__(self, compute_only=False):
+        self.compute_only = compute_only
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-dynamic-')
         self.work = Path(self.directory.name)
 
@@ -49,7 +50,8 @@ class LocalBackend:
                        if name in os.environ}
         try:
             result = subprocess.run(
-                [sys.executable, str(ROOT / 'worker.py'), str(input_path), '--dynamic'],
+                [sys.executable, str(ROOT / 'worker.py'), str(input_path),
+                 '--observe' if self.compute_only else '--dynamic'],
                 timeout=remaining, env=environment, stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL, check=False,
             )

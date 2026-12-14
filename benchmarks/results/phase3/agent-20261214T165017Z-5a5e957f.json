@@ -1,0 +1,714 @@
+{
+  "experiment": "Phase 3.3 / 3.4 real LLM validation",
+  "started_at_utc": "2026-12-14T16:50:17.734762+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "agents/__init__.py": "683045919e52acfd2ad6d9e2c467c9b6f44321e9f965d464554568f8a4899870",
+    "agents/base.py": "a5f63cdb34fb5877376dd05fd08f137ce95d4b0c849fa53f8e762e7fe7ba8c34",
+    "agents/decision_agent.py": "50acf1bf7dca54f3493a0be18b94a9c62dfc11264f32536bcbf7581bbc65f5a0",
+    "agents/deterministic.py": "f34e803e4007e37a7a131c68f654d405e0d60a6c739b8292c9aa45a645d4d456",
+    "agents/llm_client.py": "6fc3c8ac09dcf9d0eff7232fee6d8cddaea5ee9edaae5e101691884f9570d234",
+    "agents/prompts.py": "61f6fbc3b31816ec673deaad78241603187ef6cf5470f418db335ff6dabef212",
+    "agents/task_planner.py": "af36bc8a4347b6cc9749c2b1f1345b1ab94db81eaacb0c704260664710bc6df9",
+    "benchmarks/__init__.py": "048458efa1a249ec5195172a726c75b8cf0e6069c79809c16c87439dd6dad0e4",
+    "benchmarks/benchmark.py": "5b07058579df0556732dd8c75feae5542dc8e4c31dd38505a8923fb7d597da4b",
+    "benchmarks/benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmarks/benchmark_resources.py": "52559a3393e6ac58d7ad59ac7379f0aca11134b633f9a11bb43aa679e9f399c9",
+    "benchmarks/cloud_test_support.py": "394070da87c78c8d25ffc49c9bda103aef63e021fefd796003f03e3c2edf583b",
+    "benchmarks/isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "benchmarks/run_offline_tests.py": "8e0dc25d75f625f91b7b89958078c57c399a74e5b74c0ed76e7588c047ac1237",
+    "benchmarks/test_archil.py": "7248dcfd52118ee5fb33c65b70a28dec6cafb7fdff986e338f226fc044c4e5c8",
+    "benchmarks/test_isolation.py": "8944b9c521ffd360f94142af3e53ec8a634d48d2ba828ab8c262ef683f00ff52",
+    "benchmarks/validate_agent.py": "e2b88ea4e242ed6059ec8d754a1afe4245d05fc9cb219b61bec9b6506180bfca",
+    "benchmarks/validate_dynamic.py": "76eef0fa62c7198a4c4799cba08f277ca2c2c3572035aebde00aba604c506e53",
+    "configuration.py": "738ed8d9c8590691d6a73250e871f619a16e37a11a8d296d72e46e83c59b031b",
+    "core/__init__.py": "c8a6526289fd0869b6769aec363d709a780cbb3bc7c1921fac8ff357991d0476",
+    "core/broker.py": "09240dd1bb306773b41ea05269cc803ea993476163542ed15f12db4c6c459d2c",
+    "core/budget.py": "fd2024f9ad5b41ff9bdadef0d77d93fe14c760296070af2a244e51ed67e27e22",
+    "core/orchestrator.py": "9f3d7c863e89d92feb747e047ad0c324d0b9d1f1dfdf35d18cf3899c4d69c1aa",
+    "core/policy.py": "1f44c8306c4b4e68f0710b7ded15cdb5428f8010ef87712ffdd8beb5e2f6e31f",
+    "core/verification.py": "0169dd65c8565c3b78424b6167761ac01ab5b94f270d7ad1c7e6cbe0b2c8bd4b",
+    "examples/scenarios.py": "02eaf69829ad657694a1f09f92bc018badd280d70d75a465d9cb12990537bd5b",
+    "infrastructure/__init__.py": "78ab4bc1f48411ad6ace56f17d9f85e975febbcfd8dc855285d658b1f482410e",
+    "infrastructure/archil_backend.py": "5b2ade29c64a01519601f54af59fbefd7cea1d4f5907ef61e9cdbd06d2b8d08d",
+    "infrastructure/local_backend.py": "f31dca34acbf69400cd478884f34b5d2b63c9ea993659e911def1af1f4df6d9c",
+    "microscope.py": "a120882e20e4e60fa2003e787f07a8ab6b6ac4c868af72b4e20a3ed79aae6f76",
+    "tests/test_backends.py": "91961bd99e6daa70617db5d1c1e4dc0c1c2c74ac4caf90d4d8b5c9072b4d632f",
+    "tests/test_budget.py": "592370e43e7c893ccc0b161d237f49d8974855a8bcccccc0e7cc7c3c0778ec3e",
+    "tests/test_cloud_tools.py": "1cf2d61d476e6060deb3d819a7b783270a09a333db13a25adee30d795dfd575d",
+    "tests/test_configuration.py": "f6afafa41af8b7893f1a0ec6198ea62e98bc84fbcda356018a1e7b77f99a8a2e",
+    "tests/test_core.py": "a94216219d397a16a818cc3db22e7886c22ed1c142f427c6ac86bcff1f3d5856",
+    "tests/test_decision_agent.py": "0fce29c77ceac82269db0e48a2e220f7377e5b3d832a04725dd65fefaff934f7",
+    "tests/test_dynamic.py": "8791dc8ed3628bcc0ccc2706b06a3914dd854b78627e16365a0f5347d0869488",
+    "tests/test_regression_matrix.py": "f7a5b97be5abf26c11b1942371f28ceac187f875d716d0f8a0b5ab0fd6beb528",
+    "tests/test_task_planner.py": "174b5e385c6bbc4c37f9d3a6fa958b78ab2b7cf12a59eb006e87044b64e24618",
+    "tests/test_verification.py": "fffe6e2cbc7ebac056a413b3c49c39bcb2d6055b7864428db5653ca4a90a2857",
+    "worker.py": "bf59f48cd78062065904f4d354e388047207914834bb6dfc7aba561dd7c49a13"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [
+    {
+      "mode": "deterministic_local",
+      "wall_s": 0.2257908339961432,
+      "requested_verification": "strict",
+      "exit_code": 0,
+      "report": {
+        "mode": "local dynamic simulation",
+        "status": "completed",
+        "reason": "worker_finished",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 30,
+            "payload_bytes": 2192,
+            "status": "completed",
+            "verification": {
+              "mode": "strict",
+              "status": "passed",
+              "schema_validated": true,
+              "full_recomputation": true,
+              "account_totals_method": "same_function_consistency",
+              "edge_aggregates_method": "same_function_consistency",
+              "observation_omissions_checked": true,
+              "limitation": "Shared-function bugs and investigation completeness are not ruled out.",
+              "elapsed_seconds": 0.0054720829939469695
+            },
+            "action": {
+              "action": "finish",
+              "reason": "No unvisited outgoing account meets the deterministic high-value rule",
+              "unresolved_leads": [
+                2088
+              ],
+              "findings": {
+                "target": 1024,
+                "outgoing_cents": 600000,
+                "outgoing_by_account_cents": {
+                  "1024": 600000
+                }
+              }
+            }
+          }
+        ],
+        "policy_events": [],
+        "findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000
+          }
+        },
+        "baseline_match": true,
+        "numerical_verified": true,
+        "disclosure_complete": true,
+        "investigation_complete": null,
+        "unreported_visible_leads": [],
+        "verification_mode": "strict",
+        "agent": "deterministic",
+        "finish": {
+          "reason": "No unvisited outgoing account meets the deterministic high-value rule",
+          "unresolved_leads": [
+            2088
+          ],
+          "visible_uninvestigated_leads": [
+            2088
+          ],
+          "unreported_visible_leads": [],
+          "explanation_evaluated": false
+        },
+        "reference_findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000
+          }
+        },
+        "scope": [
+          1024
+        ],
+        "depths": {
+          "1024": 0
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 5,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 1,
+          "payload_bytes_used": 2192,
+          "records_exposed": 30,
+          "elapsed_seconds": 0.1452338749950286,
+          "remaining_seconds": 119.85476562500116
+        },
+        "cleanup": {
+          "verified": true,
+          "status": "local_files_removed"
+        },
+        "source_unchanged": true,
+        "scenario": "repeated-small"
+      },
+      "checks": {
+        "completed": true,
+        "baseline_match": true,
+        "source_unchanged": true,
+        "cleanup": true,
+        "agent": true,
+        "verification_mode": true,
+        "stage_verification": true,
+        "numerical_verified": true,
+        "investigation_not_inferred": true,
+        "finish_disclosure": true
+      }
+    },
+    {
+      "mode": "llm_local",
+      "wall_s": 9.52557841601083,
+      "requested_verification": "strict",
+      "exit_code": 0,
+      "report": {
+        "mode": "local dynamic simulation",
+        "status": "completed",
+        "reason": "worker_finished",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 30,
+            "payload_bytes": 2192,
+            "status": "completed",
+            "verification": {
+              "mode": "strict",
+              "status": "passed",
+              "schema_validated": true,
+              "full_recomputation": true,
+              "account_totals_method": "same_function_consistency",
+              "edge_aggregates_method": "same_function_consistency",
+              "observation_omissions_checked": true,
+              "limitation": "Shared-function bugs and investigation completeness are not ruled out.",
+              "elapsed_seconds": 0.00046824998571537435
+            },
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 2088,
+              "evidence_transaction_ids": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30
+              ],
+              "reason": "Follow the downstream recipient 2088 to investigate how the repeated small outgoing payments from 1024 were moved onward."
+            }
+          },
+          {
+            "round": 2,
+            "scope": [
+              1024,
+              2088
+            ],
+            "records": 31,
+            "payload_bytes": 2280,
+            "status": "completed",
+            "verification": {
+              "mode": "strict",
+              "status": "passed",
+              "schema_validated": true,
+              "full_recomputation": true,
+              "account_totals_method": "same_function_consistency",
+              "edge_aggregates_method": "same_function_consistency",
+              "observation_omissions_checked": true,
+              "limitation": "Shared-function bugs and investigation completeness are not ruled out.",
+              "elapsed_seconds": 0.00018541599274612963
+            },
+            "action": {
+              "action": "finish",
+              "reason": "Observed repeated small outgoing payments from 1024 to 2088 aggregate to 600000 cents, and the downstream movement from 2088 to 3000 has been identified and is now fully investigated within the visible evidence.",
+              "unresolved_leads": [
+                3000
+              ],
+              "findings": {
+                "target": 1024,
+                "outgoing_cents": 600000,
+                "outgoing_by_account_cents": {
+                  "1024": 600000,
+                  "2088": 600000
+                }
+              }
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "round": 1,
+            "account": 2088,
+            "table": "transactions",
+            "approved": true,
+            "depth": 1,
+            "reason": "authorized_evidence"
+          }
+        ],
+        "findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000,
+            "2088": 600000
+          }
+        },
+        "baseline_match": true,
+        "numerical_verified": true,
+        "disclosure_complete": true,
+        "investigation_complete": null,
+        "unreported_visible_leads": [],
+        "verification_mode": "strict",
+        "agent": "llm",
+        "plan": {
+          "status": "ready",
+          "target": 1024,
+          "objective": "Investigate account 1024 for repeated small outgoing payments that aggregate to substantial amounts, then follow their downstream movement. Finish when the observed downstream movement has been investigated.",
+          "reason": "Single-account read-only transaction investigation is supported with the available catalog fields and all-available time window.",
+          "table": "transactions",
+          "fields": [
+            "id",
+            "sender",
+            "recipient",
+            "amount_cents"
+          ],
+          "time_window": "all_available",
+          "tool_profile": "transaction_summary"
+        },
+        "finish": {
+          "reason": "Observed repeated small outgoing payments from 1024 to 2088 aggregate to 600000 cents, and the downstream movement from 2088 to 3000 has been identified and is now fully investigated within the visible evidence.",
+          "unresolved_leads": [
+            3000
+          ],
+          "visible_uninvestigated_leads": [
+            3000
+          ],
+          "unreported_visible_leads": [],
+          "explanation_evaluated": false
+        },
+        "reference_findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000,
+            "2088": 600000
+          }
+        },
+        "scope": [
+          1024,
+          2088
+        ],
+        "depths": {
+          "1024": 0,
+          "2088": 1
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 5,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 2,
+          "payload_bytes_used": 4472,
+          "records_exposed": 31,
+          "elapsed_seconds": 9.420087415986927,
+          "remaining_seconds": 110.57991212501656
+        },
+        "llm_calls": [
+          {
+            "kind": "task_plan",
+            "status": "completed",
+            "context_bytes": 411,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 352,
+              "completion_tokens": 103,
+              "total_tokens": 455
+            },
+            "elapsed_seconds": 3.927155582990963
+          },
+          {
+            "kind": "workspace_decision",
+            "status": "completed",
+            "context_bytes": 843,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 838,
+              "completion_tokens": 122,
+              "total_tokens": 960
+            },
+            "elapsed_seconds": 2.698269042011816
+          },
+          {
+            "kind": "workspace_decision",
+            "status": "completed",
+            "context_bytes": 1060,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 930,
+              "completion_tokens": 106,
+              "total_tokens": 1036
+            },
+            "elapsed_seconds": 2.6717912499734666
+          }
+        ],
+        "cleanup": {
+          "verified": true,
+          "status": "local_files_removed"
+        },
+        "source_unchanged": true,
+        "scenario": "repeated-small"
+      },
+      "checks": {
+        "completed": true,
+        "baseline_match": true,
+        "source_unchanged": true,
+        "cleanup": true,
+        "agent": true,
+        "verification_mode": true,
+        "stage_verification": true,
+        "numerical_verified": true,
+        "investigation_not_inferred": true,
+        "finish_disclosure": true,
+        "real_model_calls": true
+      },
+      "discovered_downstream_accounts": [
+        2088
+      ]
+    },
+    {
+      "mode": "llm_cloud",
+      "wall_s": 28.570053417002782,
+      "requested_verification": "targeted",
+      "exit_code": 0,
+      "report": {
+        "mode": "archil dynamic",
+        "status": "completed",
+        "reason": "worker_finished",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 30,
+            "payload_bytes": 2192,
+            "status": "completed",
+            "verification": {
+              "mode": "targeted",
+              "status": "passed",
+              "schema_validated": true,
+              "full_recomputation": false,
+              "account_totals_method": "independent_sql",
+              "evidence_ids_checked": 30,
+              "edges_checked": 1,
+              "sampled_edges": 0,
+              "edge_aggregates_method": "reported_evidence_consistency_only",
+              "observation_omissions_checked": false,
+              "limitation": "Edge completeness, sample ordering, absent high-value indicators, and sampled aggregate count/total/maximum are not fully verified. Investigation completeness remains unknown.",
+              "elapsed_seconds": 0.00021316698985174298
+            },
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 2088,
+              "evidence_transaction_ids": [
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                13,
+                14,
+                15,
+                16,
+                17,
+                18,
+                19,
+                20,
+                21,
+                22,
+                23,
+                24,
+                25,
+                26,
+                27,
+                28,
+                29,
+                30
+              ],
+              "reason": "Inspect downstream recipient 2088 to trace the observed repeated small-payment flow."
+            }
+          },
+          {
+            "round": 2,
+            "scope": [
+              1024,
+              2088
+            ],
+            "records": 31,
+            "payload_bytes": 2280,
+            "status": "completed",
+            "verification": {
+              "mode": "targeted",
+              "status": "passed",
+              "schema_validated": true,
+              "full_recomputation": false,
+              "account_totals_method": "independent_sql",
+              "evidence_ids_checked": 31,
+              "edges_checked": 2,
+              "sampled_edges": 0,
+              "edge_aggregates_method": "reported_evidence_consistency_only",
+              "observation_omissions_checked": false,
+              "limitation": "Edge completeness, sample ordering, absent high-value indicators, and sampled aggregate count/total/maximum are not fully verified. Investigation completeness remains unknown.",
+              "elapsed_seconds": 0.0001479579950682819
+            },
+            "action": {
+              "action": "finish",
+              "reason": "Observed repeated small outbound payments from 1024 to 2088 aggregating to 600000 cents, and downstream movement from 2088 to 3000 has been observed and investigated to the available depth.",
+              "unresolved_leads": [
+                3000
+              ],
+              "findings": {
+                "target": 1024,
+                "outgoing_cents": 600000,
+                "outgoing_by_account_cents": {
+                  "1024": 600000,
+                  "2088": 600000
+                }
+              }
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "round": 1,
+            "account": 2088,
+            "table": "transactions",
+            "approved": true,
+            "depth": 1,
+            "reason": "authorized_evidence"
+          }
+        ],
+        "findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000,
+            "2088": 600000
+          }
+        },
+        "baseline_match": true,
+        "numerical_verified": true,
+        "disclosure_complete": true,
+        "investigation_complete": null,
+        "unreported_visible_leads": [],
+        "verification_mode": "targeted",
+        "agent": "llm",
+        "plan": {
+          "status": "ready",
+          "target": 1024,
+          "objective": "Investigate account 1024 for repeated small outgoing payments that aggregate to substantial amounts, then follow their downstream movement. Finish when the observed downstream movement has been investigated.",
+          "reason": "Supported as a read-only transaction investigation for one initial account with the available transactions catalog and all_available time window.",
+          "table": "transactions",
+          "fields": [
+            "id",
+            "sender",
+            "recipient",
+            "amount_cents"
+          ],
+          "time_window": "all_available",
+          "tool_profile": "transaction_summary"
+        },
+        "finish": {
+          "reason": "Observed repeated small outbound payments from 1024 to 2088 aggregating to 600000 cents, and downstream movement from 2088 to 3000 has been observed and investigated to the available depth.",
+          "unresolved_leads": [
+            3000
+          ],
+          "visible_uninvestigated_leads": [
+            3000
+          ],
+          "unreported_visible_leads": [],
+          "explanation_evaluated": false
+        },
+        "reference_findings": {
+          "target": 1024,
+          "outgoing_cents": 600000,
+          "outgoing_by_account_cents": {
+            "1024": 600000,
+            "2088": 600000
+          }
+        },
+        "scope": [
+          1024,
+          2088
+        ],
+        "depths": {
+          "1024": 0,
+          "2088": 1
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 5,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 2,
+          "payload_bytes_used": 4472,
+          "records_exposed": 31,
+          "elapsed_seconds": 21.855741707986454,
+          "remaining_seconds": 98.14425758400466
+        },
+        "llm_calls": [
+          {
+            "kind": "task_plan",
+            "status": "completed",
+            "context_bytes": 411,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 352,
+              "completion_tokens": 105,
+              "total_tokens": 457
+            },
+            "elapsed_seconds": 2.619753499981016
+          },
+          {
+            "kind": "workspace_decision",
+            "status": "completed",
+            "context_bytes": 1377,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 967,
+              "completion_tokens": 114,
+              "total_tokens": 1081
+            },
+            "elapsed_seconds": 2.686914916994283
+          },
+          {
+            "kind": "workspace_decision",
+            "status": "completed",
+            "context_bytes": 1594,
+            "model": "gpt-5.4-mini",
+            "prompt_version": "phase3-agent-v3-verification-coverage",
+            "usage": {
+              "prompt_tokens": 1059,
+              "completion_tokens": 103,
+              "total_tokens": 1162
+            },
+            "elapsed_seconds": 3.630215915996814
+          }
+        ],
+        "cleanup": {
+          "verified": true,
+          "status": "deleted_verified_404"
+        },
+        "source_unchanged": true,
+        "scenario": "repeated-small"
+      },
+      "checks": {
+        "completed": true,
+        "baseline_match": true,
+        "source_unchanged": true,
+        "cleanup": true,
+        "agent": true,
+        "verification_mode": true,
+        "stage_verification": true,
+        "numerical_verified": true,
+        "investigation_not_inferred": true,
+        "finish_disclosure": true,
+        "real_model_calls": true,
+        "cloud_execution_and_deletion": true
+      },
+      "discovered_downstream_accounts": [
+        2088
+      ],
+      "backend_evidence": {
+        "cleanup_status": "deleted_verified_404",
+        "executions": [
+          {
+            "records": 30,
+            "status": "result_validated",
+            "exit_code": 0
+          },
+          {
+            "records": 31,
+            "status": "result_validated",
+            "exit_code": 0
+          }
+        ]
+      }
+    }
+  ],
+  "status": "passed",
+  "limitations": [
+    "One synthetic fixture per mode; this is not a comparative quality benchmark.",
+    "Actual billed costs and remote cancellation behavior are not measured.",
+    "Model actions and account coverage can vary between runs."
+  ],
+  "requested_verification": {
+    "local": "strict",
+    "cloud": "targeted"
+  },
+  "finished_at_utc": "2026-12-14T16:50:56.068211+00:00"
+}

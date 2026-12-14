@@ -307,6 +307,12 @@ def main():
     )
     parser.add_argument("--out", default="report.json", help="Output report path")
     parser.add_argument('--dynamic', action='store_true', help='Use the Phase 3 budget-controlled loop')
+    parser.add_argument('--agent', choices=('deterministic', 'llm'), default='deterministic',
+                        help='Controller decision strategy for dynamic mode')
+    parser.add_argument('--verification', choices=('strict', 'targeted'), default=None,
+                        help='Dynamic observation verification (default: strict)')
+    parser.add_argument('--scenario', choices=('baseline', 'repeated-small', 'branches', 'simple', 'unauthorized'),
+                        default='baseline', help='Synthetic dynamic demo fixture')
     parser.add_argument('--allowed-accounts', help='Trusted comma-separated account grants for dynamic mode')
     for name in ('rounds', 'accounts', 'records', 'payload-bytes', 'depth'):
         parser.add_argument('--max-' + name, type=int, help='Override the dynamic workspace budget')
@@ -322,12 +328,28 @@ def main():
     }
     if not args.dynamic and (budget_overrides or args.allowed_accounts is not None):
         parser.error('Budget overrides and account grants require --dynamic')
+    if not args.dynamic and (args.agent != 'deterministic' or args.scenario != 'baseline'):
+        parser.error('Agent and scenario selection require --dynamic')
+    if not args.dynamic and args.verification is not None:
+        parser.error('Observation verification selection requires --dynamic')
     try:
         limits = WorkspaceBudget(**budget_overrides)
         policy = (PermissionPolicy(frozenset(int(account) for account in args.allowed_accounts.split(',')))
                   if args.allowed_accounts is not None else PermissionPolicy())
     except (ValueError, TypeError) as error:
         parser.error(str(error))
+
+    from agents.deterministic import DeterministicProvider
+    provider, planner = DeterministicProvider(), None
+    if args.agent == 'llm':
+        from agents.llm_client import LLMClient, load_llm_settings
+        from agents.task_planner import TaskPlanner
+        from agents.decision_agent import LLMDecisionProvider
+        try:
+            client = LLMClient(load_llm_settings(), max_calls=limits.max_rounds + 1)
+        except (ValueError, RuntimeError) as error:
+            parser.error(str(error))
+        provider, planner = LLMDecisionProvider(client), TaskPlanner(client)
 
     if args.cloud:
         try:
@@ -338,14 +360,21 @@ def main():
     # The synthetic source is removed automatically when this block ends.
     with tempfile.TemporaryDirectory() as temporary_directory:
         database_path = Path(temporary_directory) / "mother.db"
-        seed(database_path, args.rows)
+        if args.scenario == 'baseline':
+            seed(database_path, args.rows)
+        else:
+            from examples.scenarios import seed_scenario
+            seed_scenario(database_path, args.scenario)
         if args.dynamic:
             from core.orchestrator import run_workspace
             from infrastructure.local_backend import LocalBackend
             from infrastructure.archil_backend import ArchilBackend
-            backend = ArchilBackend() if args.cloud else LocalBackend()
-            report = run_workspace(database_path, plan(args.request)['target'],
-                                   limits=limits, policy=policy, backend=backend)
+            backend = ArchilBackend(compute_only=True) if args.cloud else LocalBackend(compute_only=True)
+            report = run_workspace(database_path, None if planner else plan(args.request)['target'],
+                                   limits=limits, policy=policy, backend=backend,
+                                   provider=provider, planner=planner, request=args.request,
+                                   verification=args.verification or 'strict')
+            report['scenario'] = args.scenario
         else:
             report = demo(database_path, args.request, args.cloud)
 

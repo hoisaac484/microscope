@@ -34,12 +34,13 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | Capability | Status |
 |---|---|
 | Synthetic relational source database | Implemented: SQLite |
-| Request planner | Implemented: bounded deterministic parser for a single task type |
+| Request planner | Deterministic parser plus structured LLM planner; real-model local and cloud validation passed |
 | Policy-controlled row and column selection | Implemented: demo-specific grants, parameterised SQL |
 | Adaptive expansion | Phase 2: one follow-up; Phase 3.1/3.2: budget-controlled multi-hop mode, locally and cloud verified |
 | Local worker and baseline check | Implemented and tested; not a security sandbox |
 | Archil disk + fresh serverless microVM per stage | Live two-round demo verified with Archil SDK 0.27.0; results match local SQL baselines |
-| LLM structured planning and general data discovery | Planned |
+| LLM decisions | Controller-side provider with strict actions and approved summaries; verified with gpt-5.4-mini on a synthetic fixture |
+| General data discovery | Planned; catalog remains limited to transactions |
 | Dynamic compute sizing and retries | Planned; current adapter uses fixed 1 vCPU/2 GiB |
 | Network/data isolation probes | Matched HTTPS controls and bounded data, credential, and workspace-path checks passed; not a production security audit |
 | Persistent sandbox replacement, MCP server, dashboard | Planned |
@@ -86,6 +87,59 @@ The 100,000-row local and cloud demonstrations finish in three rounds with 21, 4
 Commands without `--dynamic` retain the Phase 2 behavior. Existing historical JSON and Git tags remain unchanged.
 
 Cloud commands share the same configuration loader: explicit environment variables take priority over the project-root `.env`. Copy `.env.example` to `.env` and insert your key locally, or use the terminal prompts below. The local demo does not load cloud credentials. No command executes shell code from `.env`.
+
+### Phase 3.3 / 3.4 — LLM planning and decisions
+
+Set `OPENAI_API_KEY` and `OPENAI_MODEL` in the ignored `.env`; optionally set an
+OpenAI-compatible `OPENAI_BASE_URL`. Then run:
+
+```bash
+python3 microscope.py --dynamic --agent llm --scenario repeated-small \
+  --request "Investigate account 1024 for repeated small payments and downstream movement" \
+  --out report.json
+```
+
+Add `--cloud` to perform the same computations on Archil. The LLM runs on the
+controller and sees approved summaries; the MicroVM keeps deny-egress and receives
+no LLM credentials. Both strategies use the same policy and budgets. The $1,000
+heuristic remains in the deterministic strategy, while policy checks actual
+relationships and permissions independently of amount. API calls consume credits.
+
+[Setup, code walkthrough, fixtures, and limitations](agents/README.md) describe the
+implementation. Offline tests cover planning, repeated small payments, branch
+selection, denials, timeout, and malformed responses. [Real-model local and cloud validation](benchmarks/results/phase3/AGENT_VALIDATION.md)
+passed with `gpt-5.4-mini`: both runs expanded to account 2088 on repeated $200
+payments, then finished without requesting account 3000 history. This demonstrates
+different decisions, not investigation completeness or general model superiority.
+The previous cloud reports remain historical evidence for commit `95caf18`.
+
+Dynamic `finish` actions now disclose an operational `reason` and
+`unresolved_leads`. The controller separately reports visible uninvestigated
+counterparties and any omissions; it does not certify the agent's explanation.
+The [updated real LLM regression](benchmarks/results/phase3/REGRESSION_20261215.md)
+verified finish disclosure in strict-local and targeted-Archil runs. The earlier
+v1 model report remains unchanged.
+Final reports distinguish `numerical_verified`, `disclosure_complete`, and
+`investigation_complete` (currently `null`). A completed run can have disclosure
+omissions; these are explicit in `unreported_visible_leads` and do not trigger
+automatic additional data access.
+
+### Computation verification
+
+```bash
+python3 microscope.py --dynamic --verification strict --out report.json
+python3 microscope.py --dynamic --verification targeted --out report.json
+```
+
+`strict` remains the default and repeats the worker summary for consistency.
+`targeted` skips that recomputation, checks reported evidence against the approved
+snapshot, and verifies account totals using independent SQL. Both retain action
+permissions, evidence checks, budgets, and final SQL verification. Reports record
+the mode and per-round coverage/timing; targeted mode explicitly leaves sampled
+edge aggregates and omitted edges incompletely verified. Controller CPU/RAM costs
+remain, and savings have not been measured. [Verification details](core/README.md#observation-verification-modes).
+Both modes passed offline regression; a real LLM targeted-Archil run also passed
+SQL, disclosure, and owned-disk cleanup checks. No performance comparison was run.
 
 ### Phase 2 functional smoke test — opt in
 
@@ -165,7 +219,10 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 - [x] 3.2: bounded dynamic loop, structured actions, multi-hop deterministic discovery, local timeout enforcement
 - [x] Live-validate dynamic Archil completion, round/permission enforcement, and owned-disk cleanup (six executions)
 - [ ] Live-validate remote cancellation and deadline behavior under faults; retrieve actual billed usage
-- [ ] Add an optional LLM planner returning validated JSON: task type, entity IDs, field set, time window, tool profile, justification
+- [x] 3.3: optional structured LLM task planner for one target and the supported transaction catalog
+- [x] 3.4: interchangeable deterministic/LLM controller-side decision providers; strategy separated from permission policy
+- [x] Validate real-model local and Archil executions with gpt-5.4-mini; record actual scope and cleanup
+- [ ] Evaluate investigation completeness and comparative model quality across broader scenarios
 - [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
 - [ ] Replace demo-specific grant with an authenticated principal and explicit task policy
 - [ ] Allow bounded additional-data requests, with broker-side evidence checks and cumulative data budget
@@ -240,10 +297,19 @@ core/
     policy.py                 Action schemas, grants, and evidence validation
     broker.py                 Budget-checked read-only snapshots
     orchestrator.py           Bounded dynamic execution and verification
+    verification.py           Strict consistency or targeted evidence verification
     README.md                 Dynamic protocol and budget definitions
 infrastructure/
     local_backend.py          Timeout-enforced trusted subprocess worker
     archil_backend.py         Bounded SDK helper and owned-disk cleanup
+agents/
+    base.py                   Decision provider protocol and bounded JSON
+    deterministic.py          Original high-value strategy on computed summaries
+    llm_client.py             Bounded controller-only compatible API transport
+    task_planner.py           Structured initial plan and catalog validation
+    decision_agent.py         LLM proposals through the shared action protocol
+    prompts.py                Versioned prompts and JSON schemas
+    README.md                 Setup, walkthrough, and evidence limitations
 benchmarks/
     __init__.py               Import-safe experiment package
     test_archil.py            Opt-in functional cloud smoke test
@@ -252,6 +318,7 @@ benchmarks/
     benchmark.py              Repeated source-size experiments
     benchmark_resources.py    Fixed workload across resource profiles
     benchmark_probe.py        Remote timing and resource measurements
+    validate_agent.py         Opt-in real LLM local/cloud validation
     cloud_test_support.py     Evidence and owned-disk cleanup
     README.md                 Reproduction commands and limitations
     RELOCATION.md             Historical source mapping and release checks
@@ -259,6 +326,7 @@ benchmarks/
 examples/
     example-report.json       Actual local execution evidence
     dynamic-report.json       Actual three-round local execution evidence
+    scenarios.py              Small synthetic strategy-comparison fixtures
 tests/
     test_core.py              Offline investigation regression tests
     test_cloud_tools.py       Offline cleanup and redaction tests
@@ -266,6 +334,9 @@ tests/
     test_budget.py            Budget validation and exact boundaries
     test_dynamic.py           Multi-hop and malicious-action scenarios
     test_backends.py          Process timeouts and offline Archil contracts
+    test_task_planner.py       Planner, API errors, and credential configuration
+    test_decision_agent.py     Mock LLM decisions and independent enforcement
+    test_verification.py       Verification coverage, attack cases, and mode separation
 .env.example                  Credential-free settings template
 .gitignore                    Sensitive/generated file exclusions
 requirements-cloud.txt        Pinned optional SDK

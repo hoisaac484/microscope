@@ -96,7 +96,7 @@ account disks. Automatic cleanup has not been added to those original scripts.
 The four original JSON reports and their recorded hashes are unchanged. Their
 source paths refer to the `phase2-baseline` tag, before the experiment files moved
 into this package. New reports use project-relative source paths and include
-Python files in the root, `benchmarks/`, `core/`, `infrastructure/`, and `tests/`, excluding virtual
+Python files in the root, `benchmarks/`, `core/`, `infrastructure/`, `agents/`, `examples/`, and `tests/`, excluding virtual
 environments. See [RELOCATION.md](RELOCATION.md) for the mapping.
 
 Use a new `--out` filename for each rerun, as shown above, to preserve the recorded
@@ -128,3 +128,28 @@ source hashes; private CLI logs and inventories stay under ignored `.venv/`.
 There are no automatic full-run retries. These are single functional checks,
 not latency benchmarks, remote cancellation fault tests, or billing measurements.
 Phase 2 evidence and previously retained disks are left untouched.
+
+## Phase 3.3 / 3.4 real LLM validation
+
+```bash
+.venv/bin/python -m benchmarks.validate_agent --local-only
+# Or validate local first, then Archil, in a single run:
+.venv/bin/python -m benchmarks.validate_agent
+```
+
+Configure the ignored `.env` as described in [agents/README.md](../agents/README.md).
+This opt-in command uses real model credits; the second form also uses Archil.
+It compares deterministic local behavior with LLM behavior on the synthetic
+repeated-small-payment fixture. It records discovered accounts without making
+model superiority a pass criterion. SQL totals, source integrity, action mode,
+API-call status, and cleanup must pass. Cloud runs additionally check the private
+execution inventory. The new default `results/phase3/agent-<timestamp>-<id>.json`
+never overwrites earlier evidence. Failures save partial reports and do not retry.
+
+The agent validator accepts `--verification strict|targeted` and an optional
+`--cloud-verification` override, checks the actual mode and finish metrics, and
+records per-stage coverage. Defaults remain strict. The older dynamic validator
+explicitly uses strict. Earlier raw reports are not rewritten or relabelled.
+`python -m benchmarks.run_offline_tests` saves per-test JSON evidence without
+external API calls. See the [pre-Phase-3.5 regression](results/phase3/REGRESSION_20261215.md).
+No targeted cloud performance comparison has been performed.

@@ -3,12 +3,14 @@
 import hashlib
 import json
 import sqlite3
+import time
 from pathlib import Path
 
 from infrastructure.local_backend import BackendError, BackendTimeout, LocalBackend, MAX_RESULT_BYTES
 from .broker import ScopedBroker
 from .budget import BudgetExceeded, BudgetManager
 from .policy import InvalidAction, PermissionPolicy, PolicyDenied, validate_action
+from .verification import MODES, verify_observation
 
 
 def parse_action(output):
@@ -34,25 +36,45 @@ def parse_action(output):
     return validate_action(action)
 
 
-def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None, clock=None):
+def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None, clock=None,
+                  provider=None, planner=None, request='Investigate downstream payments',
+                  verification='strict'):
     """Run until finish, escalation, denial, failure, or the first budget limit.
 
     Scope only commits after a complete proposed snapshot passes every limit.
     Cleanup is always attempted and reported separately from the execution budget.
     """
+    if verification not in MODES:
+        raise ValueError('Unknown observation verification mode')
+    if provider is None and verification != 'strict':
+        raise ValueError('Targeted observation verification requires a decision provider')
     budget = BudgetManager(limits, **({'clock': clock} if clock is not None else {}))
     policy = policy if policy is not None else PermissionPolicy()
-    backend = backend if backend is not None else LocalBackend()
+    backend = backend if backend is not None else LocalBackend(compute_only=provider is not None)
     broker = None
     before = None
     report = {'mode': backend.mode, 'status': 'running', 'reason': None,
               'target': target, 'stages': [], 'policy_events': [], 'findings': None,
-              'baseline_match': None}
+              'baseline_match': None,
+              'numerical_verified': None, 'disclosure_complete': None,
+              'investigation_complete': None, 'unreported_visible_leads': None,
+              'verification_mode': verification if provider is not None else 'legacy_actions',
+              'agent': provider.name if provider is not None else 'legacy_deterministic'}
     current_stage = None
     pending_event = None
     try:
         before = hashlib.sha256(Path(dbpath).read_bytes()).hexdigest()
         budget.check_runtime()
+        objective = request
+        if planner is not None:
+            task = planner.plan(request, budget.remaining_seconds)
+            budget.check_runtime()
+            report['plan'] = task
+            if task['status'] != 'ready':
+                report.update(status='escalated', reason='unsupported_task')
+                return report
+            target, objective = task['target'], task['objective']
+            report['target'] = target
         broker = ScopedBroker(dbpath, target, policy, budget)
         data, payload, counters = broker.snapshot()
         while True:
@@ -63,14 +85,62 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
             report['stages'].append(current_stage)
             output = backend.run(payload, budget.remaining_seconds)
             budget.check_runtime()
-            action = parse_action(output)
+            if provider is None:
+                # Preserve the earlier programmatic action-backend contract.
+                action = parse_action(output)
+            else:
+                from agents.base import strict_json
+                observation = strict_json(output)
+                started_verification = time.perf_counter()
+                current_stage['verification'] = {'mode': verification, 'status': 'running'}
+                try:
+                    current_stage['verification'] = verify_observation(observation, data, broker, verification)
+                except Exception:
+                    current_stage['verification']['status'] = 'failed'
+                    raise
+                finally:
+                    current_stage['verification']['elapsed_seconds'] = time.perf_counter() - started_verification
+                budget.check_runtime()
+                context = {
+                    'objective': objective, 'target': target,
+                    'approved_scope': sorted(broker.scope), 'depths': data['depths'],
+                    'remaining_rounds': budget.limits.max_rounds - budget.rounds_used,
+                    'remaining_accounts': budget.limits.max_accounts - len(broker.scope),
+                    'available_tools': ['request_data', 'finish', 'escalate'],
+                    'observation': observation,
+                }
+                if verification == 'targeted':
+                    # The model must not interpret partially checked aggregates as guarantees.
+                    context['observation_verification'] = {
+                        key: value for key, value in current_stage['verification'].items()
+                        if key != 'elapsed_seconds'
+                    }
+                proposed_action = provider.decide(context, budget.remaining_seconds)
+                budget.check_runtime()
+                action = parse_action(json.dumps(proposed_action).encode())
             current_stage.update(status='completed', action=action)
             if action['action'] == 'finish':
+                visible_leads = {row['recipient'] for row in data['transactions']
+                                 if row['sender'] in broker.scope and row['recipient'] not in broker.scope}
+                reported_leads = set(action['unresolved_leads'])
+                unreported_leads = sorted(visible_leads - reported_leads)
+                report['unreported_visible_leads'] = unreported_leads
+                report['disclosure_complete'] = reported_leads == visible_leads
+                if not reported_leads.issubset(visible_leads):
+                    raise InvalidAction('unresolved_lead_not_visible_or_already_in_scope')
+                report['finish'] = {
+                    'reason': action['reason'],
+                    'unresolved_leads': action['unresolved_leads'],
+                    'visible_uninvestigated_leads': sorted(visible_leads),
+                    'unreported_visible_leads': unreported_leads,
+                    'explanation_evaluated': False,
+                }
                 reference = broker.reference_findings()
                 budget.check_runtime()
                 report['findings'] = action['findings']
                 report['reference_findings'] = reference
                 report['baseline_match'] = action['findings'] == reference
+                report['numerical_verified'] = report['baseline_match']
                 report['status'] = 'completed' if report['baseline_match'] else 'verification_failed'
                 report['reason'] = 'worker_finished' if report['baseline_match'] else 'findings_mismatch'
                 break
@@ -111,6 +181,9 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
         report['scope'] = sorted(broker.scope) if broker else []
         report['depths'] = {str(account): depth for account, depth in broker.scope.items()} if broker else {}
         report['budget'] = budget.snapshot()
+        client = getattr(provider, 'client', None) or getattr(planner, 'client', None)
+        if client is not None:
+            report['llm_calls'] = client.calls
         if broker is not None:
             broker.close()
         try:
