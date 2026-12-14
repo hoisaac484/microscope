@@ -1,17 +1,17 @@
-"""Focused pre-Phase-3.5 regression matrix; no real LLM or cloud calls."""
-
+"""Access control, malicious actions, and pre-export enforcement."""
 import copy
 import tempfile
 import unittest
 from pathlib import Path
 
+from demo.scenarios import seed_scenario
 from demo.strategies.llm import LLMDecisionProvider
 from microscope.budget import WorkspaceBudget
 from microscope.orchestrator import run_workspace
 from microscope.policy import PermissionPolicy
-from demo.scenarios import seed_scenario
-from test_decision_agent import Observations, expand, finish
-from test_task_planner import ScriptedClient
+
+from test_agents import Observations, ScriptedClient, expand, finish
+from test_orchestration import WorkerDouble, WorkspaceScenario, request
 
 
 class TestRegressionMatrix(unittest.TestCase):
@@ -83,3 +83,51 @@ class TestRegressionMatrix(unittest.TestCase):
                     self.assertEqual(report['reason'], reason)
                     self.assertEqual(len(backend.calls), 1)
                     self.assertEqual(report['scope'], [1024])
+
+
+class TestDynamicSecurity(WorkspaceScenario, unittest.TestCase):
+    def test_evidence_does_not_implicitly_authorize_an_account(self):
+        self.seed([(1, 1024, 9999, 150000)])
+        result, backend = self.run_case()
+        self.assertEqual(result['reason'], 'account_not_authorized')
+        self.assertEqual(result['scope'], [1024])
+        self.assertEqual(len(backend.calls), 1)
+
+    def test_target_requires_explicit_grant(self):
+        self.seed([])
+        result, backend = self.run_case(target=9999)
+        self.assertEqual(result['reason'], 'target_not_authorized')
+        self.assertEqual(backend.calls, [])
+
+    def test_malicious_table_and_forged_evidence_are_denied(self):
+        self.seed([(1, 1024, 2088, 150000), (2, 2088, 3000, 140000), (3, 1024, 3000, 500)])
+        for action, reason in (
+            (request(2088, [1], 'salaries'), 'table_not_authorized'),
+            (request(3000, [1]), 'evidence_does_not_support_expansion'),
+            (request(3000, [2]), 'evidence_not_visible'),
+            (request(2088, [999]), 'evidence_not_visible'),
+            (request(1024, [1]), 'account_already_in_scope'),
+        ):
+            with self.subTest(reason=reason):
+                result, backend = self.run_case(WorkerDouble(lambda data: action))
+                self.assertEqual(result['reason'], reason)
+                self.assertEqual(len(backend.calls), 1)
+
+    def test_invalid_actions_cannot_change_limits_or_run_shell(self):
+        self.seed([])
+        invalid = [
+            {**request(2088, [1]), 'max_rounds': 999},
+            request(True, [1]), request(2088, [True]), request(2088, [1, 1]),
+            {'action': 'shell', 'command': 'echo forbidden'},
+            {'action': []}, b'{"action":"finish","action":"escalate","reason":"x"}',
+            b'{"action": NaN}', b'x' * (64 * 1024 + 1),
+        ]
+        for action in invalid:
+            with self.subTest(action_type=type(action).__name__):
+                result, backend = self.run_case(WorkerDouble(lambda data: action))
+                self.assertEqual(result['status'], 'invalid_action')
+                self.assertEqual(len(backend.calls), 1)
+
+
+if __name__ == '__main__':
+    unittest.main()

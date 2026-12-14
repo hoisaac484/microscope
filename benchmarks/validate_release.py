@@ -39,7 +39,7 @@ def main():
                                 'Local workers are not security sandboxes. Requested cloud sizes are not measured hardware allocations.']}
     private = ROOT / '.venv' / ('release-validation-' + run_id)
     private.mkdir(mode=0o700, parents=True)
-    cases = [('default_local', []), ('historical_replay', ['--replay', 'adaptive-cloud'])]
+    cases = [('default_local', []), ('historical_replay', ['--replay'])]
     if args.llm:
         cases.append(('optional_llm_local', ['--agent', 'llm', '--scenario', 'simple',
                       '--request', 'Summarize the outgoing total for account 1024 only; do not investigate counterparties.']))
@@ -73,10 +73,12 @@ def main():
             sample['report'] = report
             checks = sample['checks'] = {'exit_zero': process.returncode == 0}
             if name == 'historical_replay':
-                original = json.loads((ROOT / 'benchmarks/results/adaptive-cloud.json').read_text())
+                original = json.loads((ROOT / 'benchmarks/results/release-validation.json').read_text())
+                selected = next(item for item in original['samples'] if item['case'] == 'default_aggregate_cloud')
                 checks.update(not_executed=report.get('executed') is False,
                               historical_label=report['mode'] == 'historical replay',
-                              unchanged_recorded_evidence=report['recorded_evidence'] == original)
+                              unchanged_recorded_evidence=report['recorded_evidence'] == original,
+                              unchanged_cloud_sample=report.get('selected_sample') == selected)
             else:
                 checks.update(completed=report['status'] == 'completed',
                               strategy=report['agent'] == ('llm' if llm else 'aggregate'),

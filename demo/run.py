@@ -29,6 +29,8 @@ def parse_target(request):
 
 def replay(name):
     """Load immutable recorded evidence; never simulate a fresh cloud execution."""
+    if name != 'release-validation':
+        raise ValueError('Only release-validation is available; older replays are in release-evidence-archive')
     directory = ROOT / 'benchmarks/results'
     catalog = json.loads((directory / 'index.json').read_text())
     entry = catalog['artifacts'][name + '.json']
@@ -109,7 +111,7 @@ def main(argv=None):
     environment = parser.add_mutually_exclusive_group()
     environment.add_argument('--cloud', action='store_true', help='Use real Archil MicroVMs (requires Archil key)')
     environment.add_argument('--replay', nargs='?', const='release-validation',
-                             choices=('release-validation', 'dynamic-cloud', 'agent-cloud', 'adaptive-cloud'),
+                             choices=('release-validation',),
                              help='Read historical evidence without API calls (default: release aggregate cloud sample)')
     parser.add_argument('--agent', choices=('aggregate', 'deterministic', 'llm'),
                         help='Decision provider (default: aggregate; llm requires model configuration)')

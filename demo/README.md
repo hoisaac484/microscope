@@ -20,9 +20,10 @@ Both replay commands select the recorded `default_aggregate_cloud` sample from
 `release-validation.json`. The output contains the exact `selected_sample`, the
 complete `recorded_evidence`, its original revision and checksum, and `executed: false`.
 No credentials or compute are used. The recorded aggregate strategy, targeted
-verification, resource settings, and cleanup evidence are preserved. The earlier
-`dynamic-cloud`, `agent-cloud`, and `adaptive-cloud` choices remain available with
-their original providers; replay never relabels them.
+verification, resource settings, and cleanup evidence are preserved. Earlier
+`dynamic-cloud`, `agent-cloud`, and `adaptive-cloud` choices and their reports are
+available only in Git tag `release-evidence-archive`; the current CLI rejects
+those names rather than relabeling old evidence.
 
 Execution and strategy are independent. Default execution is local simulation;
 default strategy is `aggregate`. Resource planning is adaptive. Verification is

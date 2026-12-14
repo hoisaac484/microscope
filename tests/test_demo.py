@@ -11,8 +11,8 @@ from unittest.mock import patch
 
 from demo.run import ROOT, main
 from microscope.backends.local import LocalBackend
-from test_decision_agent import finish
-from test_task_planner import ScriptedClient, ready_plan
+from test_agents import finish
+from test_agents import ScriptedClient, ready_plan
 
 
 class TestDemoCLI(unittest.TestCase):
@@ -98,11 +98,11 @@ class TestDemoCLI(unittest.TestCase):
     def test_replay_reads_exact_historical_evidence_without_credentials_or_execution(self):
         with patch('demo.run.execute', side_effect=AssertionError('replay executed a task')), \
              patch('microscope.configuration.load_settings', side_effect=AssertionError('replay loaded credentials')):
-            code, report = self.invoke('--replay', 'adaptive-cloud')
+            code, report = self.invoke('--replay', 'release-validation')
         self.assertEqual(code, 0)
         self.assertFalse(report['executed'])
         self.assertEqual(report['mode'], 'historical replay')
-        original = json.loads((ROOT / 'benchmarks/results/adaptive-cloud.json').read_text())
+        original = json.loads((ROOT / 'benchmarks/results/release-validation.json').read_text())
         self.assertEqual(report['recorded_evidence'], original)
         self.assertIn('recorded_in_commit', report['provenance'])
 
@@ -110,8 +110,17 @@ class TestDemoCLI(unittest.TestCase):
         for options in (('--cloud',), ('--agent', 'aggregate'), ('--rows', '1000'),
                         ('--verification', 'targeted'), ('--resource-policy', 'adaptive')):
             with self.subTest(options=options), self.assertRaises(SystemExit) as error:
-                self.invoke('--replay', 'adaptive-cloud', *options)
+                self.invoke('--replay', 'release-validation', *options)
             self.assertEqual(error.exception.code, 2)
+
+    def test_archived_replay_choices_are_rejected_without_execution(self):
+        for name in ('dynamic-cloud', 'agent-cloud', 'adaptive-cloud'):
+            with self.subTest(name=name), patch('demo.run.execute') as execute:
+                with self.assertRaises(SystemExit) as error:
+                    self.invoke('--replay', name)
+                self.assertEqual(error.exception.code, 2)
+            execute.assert_not_called()
+        self.assertFalse(self.output.exists())
 
     def test_release_replay_selects_exact_cloud_sample_by_default_or_explicit_name(self):
         original = json.loads((ROOT / 'benchmarks/results/release-validation.json').read_text())
@@ -150,10 +159,10 @@ class TestDemoCLI(unittest.TestCase):
         directory.mkdir(parents=True)
         catalog = json.loads((ROOT / 'benchmarks/results/index.json').read_text())
         (directory / 'index.json').write_text(json.dumps(catalog))
-        (directory / 'adaptive-cloud.json').write_text('{"fabricated": true}')
+        (directory / 'release-validation.json').write_text('{"fabricated": true}')
         with patch('demo.run.ROOT', Path(self.directory.name)), patch('demo.run.execute') as execute:
             with self.assertRaisesRegex(ValueError, 'provenance checksum'):
-                self.invoke('--replay', 'adaptive-cloud')
+                self.invoke('--replay', 'release-validation')
         execute.assert_not_called()
         self.assertFalse(self.output.exists())
 

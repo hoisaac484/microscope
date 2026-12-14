@@ -45,7 +45,8 @@ Replay preserves the recorded provider, settings, and results. It cannot be comb
 with execution options or presented as a new aggregate/cloud run.
 The default is `release-validation`: its unchanged `default_aggregate_cloud` sample
 is exposed as `selected_sample`, alongside the full `recorded_evidence`.
-Earlier `dynamic-cloud`, `agent-cloud`, and `adaptive-cloud` reports remain selectable.
+Earlier replay reports and their original CLI are preserved in Git tag
+`release-evidence-archive`; they are no longer options in the current CLI.
 
 ## Optional cloud and AI integration
 
@@ -109,18 +110,19 @@ LLM calls stay on the Controller; a model never grants permissions or changes bu
   transaction records** for their original two-round workload.
 - Matched isolation probes tested network restrictions and bounded data/credential
   exposure. They are prototype evidence, not a production security audit.
-- Live dynamic and adaptive cloud runs verified execution, persistence, fresh
-  results, budget denial, SQL agreement, and owned-disk cleanup.
-- Three decision strategies were compared across nine synthetic cases. Aggregate
-  achieved stronger coverage than the single-payment rule on these fixtures, but
-  both over-expanded on some objectives. LLM decisions minimized extra access but
-  still stopped early and sometimes claimed completion inaccurately.
+- Resource experiments compared 1, 2, and 4 vCPU configurations without establishing
+  billing savings or a calibrated sizing model.
+- The recorded aggregate cloud demo scoped **100,002 source rows to 21 → 41 → 61
+  rows**, completed three MicroVM rounds, matched independent SQL totals, and
+  deleted its task disk. OpenAI settings were disabled for this run.
 
 [Benchmarks and evidence](benchmarks/README.md) include failures, provenance,
 methodology, limitations, and the release checks. No universal strategy superiority,
 actual billing savings, live profile resizing, or production readiness is claimed.
-The new layout passed 151 offline tests plus local, replay, optional LLM, and real
-aggregate-cloud release checks; the cloud run's task disk was deleted and verified.
+The retained release report records local, replay, optional LLM, and real
+aggregate-cloud checks at its original revision. Historical source hashes remain
+unchanged. Earlier strategy comparisons and their failures are archived together
+with the evaluator; optional LLMs still have known early-stop limitations.
 `completed` in an execution report means an accepted numerical finish; it does
 **not** certify that the investigation objective was completed.
 
@@ -131,19 +133,25 @@ aggregate-cloud release checks; the cloud run's task disk was deleted and verifi
 | `microscope/` | Orchestration, budgets, policy, verification, resource planning, backends |
 | `demo/` | Financial source/broker/worker, CLI, three strategies, optional model integration |
 | `tests/` | Security, correctness, lifecycle, agent, and entry-point regressions |
-| `benchmarks/` | Five experiment groups, selected immutable evidence, reproduction tools |
+| `benchmarks/` | Four evidence groups, immutable reports, reproduction tools |
 | `docs/ARCHITECTURE.md` | Technical walkthrough, trust boundaries, and coverage |
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
+The consolidated suite has 146 passing tests across nine modules. Eight checks
+specific to retired experiment tools are archived with those tools; product
+security, budget, correctness, lifecycle, and strategy regressions remain.
+
 The current Controller/policy/verification still contain transaction-specific
 protocol details; this is a prototype separation, not a finished generic workload
 adapter. See the [demo guide](demo/README.md) and [architecture](docs/ARCHITECTURE.md).
 The old `microscope.py --dynamic` entry point is replaced by `python -m demo.run`.
 Historical two-round code remains only in `benchmarks/legacy.py` for reproduction.
-Development reports and earlier failures are preserved under Git tag `v0.3.0`.
+Development validators, evaluation code, their tests, and older reports are
+preserved in Git tag `release-evidence-archive`. The earlier Phase 3 checkpoint
+remains available as `v0.3.0`.
 
 Dashboard and submission UI are deferred. This release cleanup changes packaging
 and defaults; it does not resume investigation-prompt tuning.

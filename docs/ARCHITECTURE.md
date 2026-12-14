@@ -102,12 +102,23 @@ persistence, fresh results, cleanup, SQL correctness, strict/targeted difference
 disclosure omissions, multi-hop/circular behavior, planner rejection, and no fallback.
 Release entry-point tests add key-free defaults, optional configuration, replay
 identity, and protection against overwriting curated evidence. Legacy tests remain
-small safeguards for the retained benchmark implementation; tests were not dropped
-to achieve an arbitrary file count. One transport test uses a local HTTP mock.
+small safeguards for the retained benchmark implementation. One transport test
+uses a local HTTP mock.
+
+The suite is organized into nine modules: infrastructure, resources, security,
+verification, orchestration, agents, demo, legacy, and cloud tools. Eight tests
+specific to the retired evaluator/validators are archived with their code.
+Seven product regressions from the former evaluator test module remain in
+orchestration/agent tests, including repeated-payment aggregation, circular
+networks, permission and allocation denial, bounded evidence, fixture cleanup,
+and decision-context isolation. Backend tests retain stale-result, timeout,
+profile enforcement, and owned-disk cleanup coverage.
 
 ## Layout migration and history
 
-The complete pre-cleanup source and all reports are in Git tag `v0.3.0`.
+The complete source immediately before benchmark slimming, including removed
+validators, evaluator tests, and all release reports, is in Git tag
+`release-evidence-archive`. The earlier Phase 3 checkpoint remains in `v0.3.0`.
 `benchmarks/results/index.json` maps each curated report to its original filename,
 recorded commit, and unchanged SHA-256. Historical source hashes refer to those
 original revisions and paths, not the current package layout. Archive retrieval:
@@ -115,6 +126,8 @@ original revisions and paths, not the current package layout. Archive retrieval:
 ```bash
 git show v0.3.0:benchmarks/results/phase3/DECISION_RELIABILITY_20261215.md
 git show v0.3.0:benchmarks/results/phase3/evaluation-20261214T171602Z-a797e8bf.json
+git show release-evidence-archive:benchmarks/evaluate_strategies.py
+git show release-evidence-archive:benchmarks/results/strategy-evaluation.json
 ```
 
 Core modules moved from `core/` and `infrastructure/` to `microscope/` and

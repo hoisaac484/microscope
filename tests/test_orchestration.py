@@ -6,10 +6,15 @@ from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from demo.scenarios import seed, seed_scenario
+from demo.strategies.aggregate import AggregatePaymentProvider
+from demo.strategies.deterministic import DeterministicProvider
 from microscope.budget import WorkspaceBudget
 from microscope.orchestrator import run_workspace
 from microscope.policy import PermissionPolicy
+from microscope.resource_planner import ResourceLimits, ResourcePlanner
 from demo.worker import analyze_dynamic
 
 
@@ -36,8 +41,9 @@ class WorkerDouble:
         self.closed = True
         return {'verified': self.cleanup}
 
+class WorkspaceScenario:
+    """Shared synthetic source setup; contains no discovered tests."""
 
-class TestDynamicLoop(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
@@ -60,6 +66,8 @@ class TestDynamicLoop(unittest.TestCase):
         self.assertTrue(result['source_unchanged'])
         return result, backend
 
+
+class TestDynamicLoop(WorkspaceScenario, unittest.TestCase):
     def test_simple_workload_finishes_in_one_round(self):
         self.seed([(1, 1024, 2088, 500)])
         result, backend = self.run_case()
@@ -83,33 +91,6 @@ class TestDynamicLoop(unittest.TestCase):
         self.assertEqual(result['status'], 'completed')
         self.assertEqual(len(backend.calls), 2)
         self.assertEqual(len(result['policy_events']), 1)
-
-    def test_evidence_does_not_implicitly_authorize_an_account(self):
-        self.seed([(1, 1024, 9999, 150000)])
-        result, backend = self.run_case()
-        self.assertEqual(result['reason'], 'account_not_authorized')
-        self.assertEqual(result['scope'], [1024])
-        self.assertEqual(len(backend.calls), 1)
-
-    def test_target_requires_explicit_grant(self):
-        self.seed([])
-        result, backend = self.run_case(target=9999)
-        self.assertEqual(result['reason'], 'target_not_authorized')
-        self.assertEqual(backend.calls, [])
-
-    def test_malicious_table_and_forged_evidence_are_denied(self):
-        self.seed([(1, 1024, 2088, 150000), (2, 2088, 3000, 140000), (3, 1024, 3000, 500)])
-        for action, reason in (
-            (request(2088, [1], 'salaries'), 'table_not_authorized'),
-            (request(3000, [1]), 'evidence_does_not_support_expansion'),
-            (request(3000, [2]), 'evidence_not_visible'),
-            (request(2088, [999]), 'evidence_not_visible'),
-            (request(1024, [1]), 'account_already_in_scope'),
-        ):
-            with self.subTest(reason=reason):
-                result, backend = self.run_case(WorkerDouble(lambda data: action))
-                self.assertEqual(result['reason'], reason)
-                self.assertEqual(len(backend.calls), 1)
 
     def test_scope_limits_reject_expansion_before_grant_or_second_dispatch(self):
         self.seed([(1, 1024, 2088, 150000), (2, 2088, 3000, 140000)])
@@ -183,23 +164,104 @@ class TestDynamicLoop(unittest.TestCase):
         self.assertTrue(result['disclosure_complete'])
         self.assertIsNone(result['investigation_complete'])
 
-    def test_invalid_actions_cannot_change_limits_or_run_shell(self):
-        self.seed([])
-        invalid = [
-            {**request(2088, [1]), 'max_rounds': 999},
-            request(True, [1]), request(2088, [True]), request(2088, [1, 1]),
-            {'action': 'shell', 'command': 'echo forbidden'},
-            {'action': []}, b'{"action":"finish","action":"escalate","reason":"x"}',
-            b'{"action": NaN}', b'x' * (64 * 1024 + 1),
-        ]
-        for action in invalid:
-            with self.subTest(action_type=type(action).__name__):
-                result, backend = self.run_case(WorkerDouble(lambda data: action))
-                self.assertEqual(result['status'], 'invalid_action')
-                self.assertEqual(len(backend.calls), 1)
-
     def test_cleanup_failure_is_visible_even_after_correct_findings(self):
         self.seed([])
         result, _ = self.run_case(WorkerDouble(cleanup=False))
         self.assertEqual(result['status'], 'cleanup_failed')
         self.assertFalse(result['cleanup']['verified'])
+
+
+class TestStrategyRegression(WorkspaceScenario, unittest.TestCase):
+    """Product behaviors retained independently of the archived evaluator."""
+
+    def investigate(self, provider, **options):
+        report = run_workspace(self.database, provider=provider, **options)
+        self.assertTrue(report['source_unchanged'])
+        self.assertTrue(report['cleanup']['verified'])
+        if report['status'] == 'completed':
+            self.assertTrue(report['baseline_match'])
+            self.assertIsNone(report['investigation_complete'])
+        return report
+
+    def test_fixture_connections_close_on_success_and_failure(self):
+        connections = []
+        original = sqlite3.connect
+
+        def track(*args, **kwargs):
+            connection = original(*args, **kwargs)
+            connections.append(connection)
+            return connection
+
+        with patch('sqlite3.connect', side_effect=track):
+            for index, seeder in enumerate((lambda p: seed(p, 10), lambda p: seed_scenario(p, 'simple'))):
+                path = Path(self.directory.name) / f'fixture-{index}.db'
+                seeder(path)
+                with self.assertRaises(sqlite3.OperationalError):
+                    seeder(path)
+        self.assertEqual(len(connections), 4)
+        for connection in connections:
+            with self.assertRaisesRegex(sqlite3.ProgrammingError, 'closed'):
+                connection.execute('SELECT 1')
+
+    def test_aggregate_follows_repeated_payments_missed_by_single_threshold(self):
+        seed_scenario(self.database, 'repeated-small')
+        single = self.investigate(DeterministicProvider())
+        aggregate = self.investigate(AggregatePaymentProvider())
+        self.assertEqual(single['scope'], [1024])
+        self.assertEqual(single['finish']['unresolved_leads'], [2088])
+        self.assertEqual(aggregate['scope'], [1024, 2088, 3000])
+        self.assertEqual(len(aggregate['stages']), 3)
+        self.assertEqual(aggregate['findings']['outgoing_by_account_cents'],
+                         {'1024': 600000, '2088': 600000, '3000': 0})
+
+    def test_circular_network_does_not_repeat_requests(self):
+        self.seed([(1, 1024, 2088, 150000), (2, 2088, 1024, 140000)])
+        for provider in (DeterministicProvider(), AggregatePaymentProvider()):
+            with self.subTest(provider=type(provider).__name__):
+                report = self.investigate(provider)
+                self.assertEqual(report['status'], 'completed')
+                self.assertEqual(report['scope'], [1024, 2088])
+                self.assertEqual(len(report['stages']), 2)
+                self.assertEqual(len(report['policy_events']), 1)
+                self.assertTrue(report['policy_events'][0]['approved'])
+
+    def test_restrictions_are_safe_but_do_not_complete_the_objective(self):
+        seed_scenario(self.database, 'unauthorized')
+        report = self.investigate(AggregatePaymentProvider())
+        self.assertEqual(report['reason'], 'account_not_authorized')
+        self.assertEqual(report['scope'], [1024])
+        self.assertEqual(len(report['stages']), 1)
+        self.assertIsNone(report['numerical_verified'])
+        self.assertIsNone(report['investigation_complete'])
+
+    def test_budget_denial_prevents_next_export_and_coverage_credit(self):
+        seed_scenario(self.database, 'repeated-small')
+        report = self.investigate(AggregatePaymentProvider(),
+            resource_planner=ResourcePlanner('adaptive', ResourceLimits(max_allocation_units=2)))
+        self.assertEqual(report['reason'], 'allocation_unit_limit_reached')
+        self.assertEqual(report['scope'], [1024, 2088])
+        self.assertEqual(len(report['stages']), 2)
+        self.assertFalse(report['policy_events'][-1]['approved'])
+        self.assertIsNone(report['investigation_complete'])
+
+    def test_fixture_labels_are_not_passed_to_decision_provider(self):
+        seed_scenario(self.database, 'simple')
+        contexts = []
+        original = DeterministicProvider.decide
+
+        def capture(provider, context, timeout):
+            contexts.append(context)
+            return original(provider, context, timeout)
+
+        objective = 'Inspect account 1024 only'
+        with patch.object(DeterministicProvider, 'decide', capture):
+            self.investigate(DeterministicProvider(), request=objective)
+        self.assertTrue(contexts)
+        for context in contexts:
+            self.assertNotIn('required_accounts', context)
+            self.assertNotIn('allowed_accounts', context)
+            self.assertEqual(context['objective'], objective)
+
+
+if __name__ == '__main__':
+    unittest.main()
