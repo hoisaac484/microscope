@@ -10,8 +10,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-import cloud_test_support as support
-from benchmark_resources import make_dataset
+from benchmarks import cloud_test_support as support
+from benchmarks.benchmark_resources import make_dataset
 from worker import analyze
 
 

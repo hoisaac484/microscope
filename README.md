@@ -4,7 +4,24 @@
 
 Give agents the data and compute they need for a task, without giving them access to the entire source infrastructure.
 
-Archil Holiday Hackathon • Prototype v0.1 • Python 3.10+
+Archil Holiday Hackathon • Prototype v0.2 • Python 3.10+
+
+## Verified cloud results
+
+The deterministic infrastructure baseline was tested on real Archil Cloud with SDK 0.27.0.
+
+| Metric | Recorded result |
+|---|---|
+| Successful cloud experiment executions | 37/37 |
+| Experiment disks reclaimed | 15/15 |
+| Largest source database | 1,000,002 transactions |
+| Final scoped dataset at that source size | 409 transactions |
+| Transaction record scope reduction | 99.959% |
+| Median investigation time at that source size | 5.737 seconds (three runs) |
+| Independent result verification | All benchmark runs matched |
+| Tested HTTPS egress restrictions | Passed matched controls |
+
+These historical results support the feasibility of scoped data provisioning, disposable compute, bounded isolation, and persistent workspaces. They do not establish production-grade security, comparative speed advantages, or cost savings. [Raw evidence and limitations](benchmarks/results/SUMMARY.md) are preserved unchanged. The pre-reorganization source is available at Git tag `phase2-baseline`; see [the relocation record](benchmarks/RELOCATION.md).
 
 ## 1. Problem and vision
 
@@ -53,11 +70,13 @@ python -m unittest discover -s tests -v
 python microscope.py --rows 100000 --out report.json
 ```
 
-The CLI creates a temporary seeded database, opens it read-only for the investigation, materialises a JSON subset, executes the worker twice, compares results with independent SQL aggregates and checks the source-file digest. Temporary local files are removed after execution. `example-report.json` is a real local run included with the repository; timings vary by host. No production records or external services are used locally.
+The CLI creates a temporary seeded database, opens it read-only for the investigation, materialises a JSON subset, executes the worker twice, compares results with independent SQL aggregates and checks the source-file digest. Temporary local files are removed after execution. `examples/example-report.json` is a real local run included with the repository; timings vary by host. No production records or external services are used locally.
+
+Cloud commands share the same configuration loader: explicit environment variables take priority over the project-root `.env`. Copy `.env.example` to `.env` and insert your key locally, or use the terminal prompts below. The local demo does not load cloud credentials. No command executes shell code from `.env`.
 
 ### Phase 2 functional smoke test — opt in
 
-Keep the existing two-round investigation and 100,000-cent threshold unchanged while validating infrastructure. Start with the independent `test_archil.py` before running the complete cloud demo.
+Keep the existing two-round investigation and 100,000-cent threshold unchanged while validating infrastructure. Start with the independent `benchmarks/test_archil.py` before running the complete cloud demo.
 
 ```zsh
 python3 -m venv .venv
@@ -66,7 +85,7 @@ python -m pip install -r requirements-cloud.txt
 export ARCHIL_REGION=aws-us-east-1
 read -rs 'ARCHIL_API_KEY?Archil API key: '
 export ARCHIL_API_KEY
-python test_archil.py
+python -m benchmarks.test_archil
 unset ARCHIL_API_KEY
 ```
 
@@ -196,20 +215,30 @@ These comparisons are based on public repository READMEs, not independent compet
 ## 11. Repository structure
 
 ```text
-README.md                 Full plan and setup
-microscope.py             Controller, seed data, planner, broker, cloud adapter
-worker.py                 Bounded investigation worker
-requirements-cloud.txt    Optional SDK dependency
-test_archil.py            Opt-in storage, Python execution, and persistence smoke test
-test_isolation.py         Matched network controls and bounded isolation probes
-isolation_probe.py        Remote isolation checks, without credential output
-benchmark.py              Repeated source-size experiments using the original demo
-benchmark_resources.py    Fixed workload across 1/2/4-vCPU profiles
-benchmark_probe.py        Remote worker timing and resource measurements
-cloud_test_support.py     Local configuration, evidence, and owned-disk cleanup
-benchmarks/               Reproduction guide and redacted raw cloud results
-tests/test_core.py        Local regression tests
-tests/test_cloud_tools.py Offline checks for redaction, cleanup, and fixtures
-example-report.json       Actual local execution evidence
-.gitignore                Excludes local credentials and transient artifacts
+microscope.py                 Controller, broker, and cloud adapter
+worker.py                     Bounded investigation worker
+configuration.py              Shared environment/.env loading
+benchmarks/
+    __init__.py               Import-safe experiment package
+    test_archil.py            Opt-in functional cloud smoke test
+    test_isolation.py         Matched controls and isolation probes
+    isolation_probe.py        Remote bounded isolation checks
+    benchmark.py              Repeated source-size experiments
+    benchmark_resources.py    Fixed workload across resource profiles
+    benchmark_probe.py        Remote timing and resource measurements
+    cloud_test_support.py     Evidence and owned-disk cleanup
+    README.md                 Reproduction commands and limitations
+    RELOCATION.md             Historical source mapping and release checks
+    results/                  Historical redacted evidence
+examples/
+    example-report.json       Actual local execution evidence
+tests/
+    test_core.py              Offline investigation regression tests
+    test_cloud_tools.py       Offline cleanup and redaction tests
+    test_configuration.py     Offline configuration and source-hash tests
+.env.example                  Credential-free settings template
+.gitignore                    Sensitive/generated file exclusions
+requirements-cloud.txt        Pinned optional SDK
+README.md                     Project scope, verified results, and roadmap
+LICENSE                       MIT license
 ```

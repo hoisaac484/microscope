@@ -1,0 +1,107 @@
+{
+  "experiment": "v0.2.0 release smoke check",
+  "started_at_utc": "2026-12-14T12:01:56.028647+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "benchmarks/__init__.py": "048458efa1a249ec5195172a726c75b8cf0e6069c79809c16c87439dd6dad0e4",
+    "benchmarks/benchmark.py": "5b07058579df0556732dd8c75feae5542dc8e4c31dd38505a8923fb7d597da4b",
+    "benchmarks/benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmarks/benchmark_resources.py": "52559a3393e6ac58d7ad59ac7379f0aca11134b633f9a11bb43aa679e9f399c9",
+    "benchmarks/cloud_test_support.py": "77d1196f41914ccfdee23232d6acf4a5bc14217cacc5ec25fd2f8959a323c89f",
+    "benchmarks/isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "benchmarks/test_archil.py": "7248dcfd52118ee5fb33c65b70a28dec6cafb7fdff986e338f226fc044c4e5c8",
+    "benchmarks/test_isolation.py": "8944b9c521ffd360f94142af3e53ec8a634d48d2ba828ab8c262ef683f00ff52",
+    "configuration.py": "c309f5bd029fee6f02f32207dded2b9683b3ab0bb6d45d0e54e2e6902d8c27de",
+    "microscope.py": "641e2698ed0b54cd10f85f550b7b84bdc3f21b82750a38173e21d416981a7a7e",
+    "tests/test_cloud_tools.py": "1cf2d61d476e6060deb3d819a7b783270a09a333db13a25adee30d795dfd575d",
+    "tests/test_configuration.py": "e0383e80e2f81f6b4a5a96155a943713afca3b7147c1dc982c2f84e4cc68cd38",
+    "tests/test_core.py": "a94216219d397a16a818cc3db22e7886c22ed1c142f427c6ac86bcff1f3d5856",
+    "worker.py": "79b38a2f95e0387d6cee4ef7b5d7919e5ac2c1370e0332893635e757d1d579e8"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [],
+  "historical_baseline_tag": "phase2-baseline",
+  "status": "passed",
+  "cleanup_verified": true,
+  "exit_code": 0,
+  "report": {
+    "mode": "archil",
+    "plan": {
+      "target": 1024,
+      "operation": "investigate",
+      "vcpu": 1,
+      "memory_mib": 2048
+    },
+    "stages": [
+      {
+        "records": 21,
+        "payload_bytes": 1561,
+        "result": {
+          "target": 1024,
+          "stage": 1,
+          "outgoing_cents": 636486,
+          "related_accounts": [
+            2088
+          ],
+          "visible_transactions": 21,
+          "salary_data_present": false,
+          "downstream_outgoing_cents": null,
+          "next_request": {
+            "account": 2088
+          }
+        }
+      },
+      {
+        "records": 41,
+        "payload_bytes": 3017,
+        "result": {
+          "target": 1024,
+          "stage": 2,
+          "outgoing_cents": 636486,
+          "related_accounts": [
+            2088
+          ],
+          "visible_transactions": 41,
+          "salary_data_present": false,
+          "downstream_outgoing_cents": 618076,
+          "next_request": null
+        }
+      }
+    ],
+    "policy_events": [
+      {
+        "table": "transactions",
+        "account": 2088,
+        "approved": true
+      },
+      {
+        "table": "salaries",
+        "account": 1,
+        "approved": false
+      },
+      {
+        "table": "transactions",
+        "account": 9999,
+        "approved": false
+      }
+    ],
+    "source_transaction_count": 100002,
+    "baseline_outgoing_cents": 636486,
+    "baseline_match": true,
+    "baseline_downstream_cents": 618076,
+    "source_unchanged": true,
+    "timings": {
+      "backend_setup_s": 1.6708336249866989,
+      "extract_1_s": 0.0005748750118073076,
+      "execute_1_s": 3.6749648330151103,
+      "extract_2_s": 0.0002905000001192093,
+      "execute_2_s": 1.6892795829917304
+    },
+    "retained_cloud_disk": "[DISK ID REDACTED]"
+  },
+  "baseline_match": true
+}

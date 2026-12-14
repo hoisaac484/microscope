@@ -1,7 +1,50 @@
+# Credentials
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
 .venv/
+venv/
 __pycache__/
-*.pyc
-report.json
-cloud-report.json
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local databases and journals
 *.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+
+# Generated local reports
+/report.json
+/cloud-report.json
+
+# Temporary files and private resource inventories
+*.log
+*.tmp
+*.zip
+phase2-resources-*.json
+
+# Coverage and build
+.coverage
+htmlcov/
+build/
+dist/
+*.egg-info/
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

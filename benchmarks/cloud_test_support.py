@@ -4,7 +4,6 @@ import hashlib
 import json
 import os
 import re
-import shlex
 import statistics
 import sys
 import time
@@ -14,29 +13,27 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+from configuration import load_archil_environment
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def load_sdk():
-    """Load only Archil settings from .env, without executing shell commands."""
-    environment_file = ROOT / '.env'
-    if environment_file.exists():
-        for line in environment_file.read_text().splitlines():
-            line = line.strip()
-            if line.startswith('export '):
-                line = line[7:].lstrip()
-            name, separator, value = line.partition('=')
-            name = name.strip()
-            if separator and name in ('ARCHIL_API_KEY', 'ARCHIL_REGION'):
-                parts = shlex.split(value, comments=True)
-                if len(parts) != 1:
-                    raise ValueError('Invalid Archil setting in .env')
-                os.environ.setdefault(name, parts[0])
-    if not os.environ.get('ARCHIL_API_KEY'):
-        raise RuntimeError('Set ARCHIL_API_KEY locally before running cloud tests')
-    os.environ.setdefault('ARCHIL_REGION', 'aws-us-east-1')
+    """Load shared local configuration, then import the optional SDK."""
+    load_archil_environment(ROOT)
     import archil
     return archil
+
+
+def source_hashes():
+    """Hash explicit source directories using project-relative path identifiers."""
+    paths = set(ROOT.glob('*.py'))
+    for directory in ('benchmarks', 'tests'):
+        paths.update((ROOT / directory).rglob('*.py'))
+    return {
+        path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(paths)
+    }
 
 
 def redacted(value):
@@ -67,10 +64,7 @@ def metadata(experiment):
         'archil_sdk': version('archil'),
         'region': os.environ['ARCHIL_REGION'],
         'image': 'python:3.13',
-        'code_sha256': {
-            path.name: hashlib.sha256(path.read_bytes()).hexdigest()
-            for path in sorted(ROOT.glob('*.py'))
-        },
+        'code_sha256': source_hashes(),
         'billing_units': None,
         'billing_note': 'Actual billed units and costs were not retrieved.',
         'samples': [],

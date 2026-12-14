@@ -9,7 +9,7 @@ import tempfile
 import uuid
 from pathlib import Path
 
-from cloud_test_support import ROOT, execute, run_experiment
+from .cloud_test_support import ROOT, execute, run_experiment
 from microscope import Broker, seed
 
 
@@ -51,7 +51,7 @@ def experiment(pool, report):
         try:
             task_disk.put_object('data.json', json.dumps(data).encode())
             task_disk.put_object('probe-config.json', json.dumps(config).encode())
-            task_disk.put_object('isolation_probe.py', (ROOT / 'isolation_probe.py').read_bytes())
+            task_disk.put_object('isolation_probe.py', (ROOT / 'benchmarks' / 'isolation_probe.py').read_bytes())
             for label, deny in [('control_before', False), ('deny_egress', True), ('control_after', False)]:
                 print(f'Isolation: {label}', flush=True)
                 result, timing = execute(task_disk, 'python3 /mnt/archil/isolation_probe.py', deny_network=deny)
@@ -77,7 +77,7 @@ def experiment(pool, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', default='benchmarks/results/isolation.json')
+    parser.add_argument('--out', default=str(ROOT / 'benchmarks/results/isolation.json'))
     args = parser.parse_args()
     return run_experiment('isolation', args.out, experiment)
 

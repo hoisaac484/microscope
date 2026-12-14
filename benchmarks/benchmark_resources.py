@@ -4,8 +4,8 @@ import argparse
 import json
 import time
 
-from benchmark import MeasuredCloud
-from cloud_test_support import run_experiment, summary
+from .benchmark import MeasuredCloud
+from .cloud_test_support import ROOT, run_experiment, summary
 
 
 def make_dataset(records):
@@ -70,7 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repetitions', type=int, default=3)
     parser.add_argument('--records', type=int, default=100000)
-    parser.add_argument('--out', default='benchmarks/results/resources.json')
+    parser.add_argument('--out', default=str(ROOT / 'benchmarks/results/resources.json'))
     args = parser.parse_args()
     if args.repetitions < 1 or args.records < 1:
         parser.error('--repetitions and --records must be positive')

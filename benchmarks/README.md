@@ -13,12 +13,16 @@ executed and the key is never passed into a worker.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-cloud.txt
-.venv/bin/python test_isolation.py
-.venv/bin/python benchmark.py --repetitions 3
-.venv/bin/python benchmark_resources.py --repetitions 3 --records 100000
+# Optional functional smoke test (retains its disk):
+.venv/bin/python -m benchmarks.test_archil
+# Isolation and benchmarks (clean up their own disks):
+.venv/bin/python -m benchmarks.test_isolation --out benchmarks/results/new-isolation.json
+.venv/bin/python -m benchmarks.benchmark --repetitions 3 --out benchmarks/results/new-source-sizes.json
+.venv/bin/python -m benchmarks.benchmark_resources --repetitions 3 --records 100000 --out benchmarks/results/new-resources.json
 ```
 
-These are opt-in paid cloud operations. The defaults perform 4 isolation calls,
+These are opt-in paid cloud operations. The optional smoke test makes 3 calls.
+The isolation and benchmark defaults perform 4 isolation calls,
 24 source-size calls, and 9 resource-size calls. Larger resource profiles may be
 billed as multiple calls. Actual billed units and cost are not collected.
 
@@ -76,7 +80,7 @@ credential's hash. Plaintext credentials are never uploaded.
 
 ## Resource ownership and cleanup
 
-`cloud_test_support.DiskPool` records each newly created disk in an ignored local
+`benchmarks.cloud_test_support.DiskPool` records each newly created disk in an ignored local
 `.venv/phase2-resources-*.json` inventory. On ordinary success or failure it deletes
 only disks from that run and requires a subsequent lookup to return HTTP 404.
 Cleanup failures fail the experiment and remain in its report. A process kill or
@@ -86,3 +90,21 @@ using the private inventory. There is no automatic retry of a whole experiment.
 The earlier smoke test and original `microscope.py --cloud` demo intentionally
 retain their disks. These new experiments never enumerate or delete existing
 account disks. Automatic cleanup has not been added to those original scripts.
+
+## Historical source layout
+
+The four original JSON reports and their recorded hashes are unchanged. Their
+source paths refer to the `phase2-baseline` tag, before the experiment files moved
+into this package. New reports use project-relative source paths and include
+Python files in the root, `benchmarks/`, and `tests/`, excluding virtual
+environments. See [RELOCATION.md](RELOCATION.md) for the mapping.
+
+Use a new `--out` filename for each rerun, as shown above, to preserve the recorded
+historical JSON. The CLI default filenames still refer to the original report
+locations for compatibility and would overwrite them if used for a fresh run.
+
+Run modules from the project root. Default evidence output paths are anchored to
+the project root; an explicit `--out` path remains relative to your working
+directory unless you supply an absolute path. `python -m unittest discover -s
+tests -v` runs only offline checks. Do not rerun paid cloud experiments merely to
+verify imports after a file move.

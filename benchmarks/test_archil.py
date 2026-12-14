@@ -1,7 +1,7 @@
 """Opt-in Archil smoke test for storage, Python execution, and persistence.
 
-Run with: .venv/bin/python test_archil.py
-Requires ARCHIL_API_KEY; ARCHIL_REGION defaults to aws-us-east-1.
+Run with: .venv/bin/python -m benchmarks.test_archil
+Reads ARCHIL_API_KEY from the environment or project .env; ARCHIL_REGION defaults to aws-us-east-1.
 
 This creates one disk and makes three serverless calls, which may incur charges.
 The disk is retained for inspection, including after a failure. Delete only the
@@ -9,6 +9,7 @@ printed test disk when finished. This functional test uses default compute sizin
 and default network access; it does not verify network or data isolation.
 """
 
+import argparse
 import os
 import shlex
 import sys
@@ -16,6 +17,8 @@ import textwrap
 import time
 import uuid
 from importlib.metadata import version
+
+from .cloud_test_support import load_sdk
 
 
 def run_python(disk, label, source):
@@ -110,21 +113,21 @@ def smoke_test(archil):
 
 def main():
     """Validate local setup before making any cloud requests."""
+    argparse.ArgumentParser(description=__doc__).parse_args()
     print("MicroScope Archil functional smoke test", flush=True)
     print(f"Local Python: {sys.version.split()[0]}", flush=True)
     try:
-        import archil
+        archil = load_sdk()
     except ImportError:
         print("Install the SDK: .venv/bin/python -m pip install -r requirements-cloud.txt")
+        return 2
+    except (RuntimeError, ValueError) as error:
+        print(f"BLOCKED: {error}. No cloud resources were created.")
         return 2
 
     print(f"Archil SDK: {version('archil')}", flush=True)
     region = os.environ.setdefault("ARCHIL_REGION", "aws-us-east-1")
     print(f"Region: {region}", flush=True)
-    if not os.environ.get("ARCHIL_API_KEY"):
-        print("BLOCKED: ARCHIL_API_KEY is not set. No cloud resources were created.")
-        print("Set the key locally in your terminal; never paste it into chat or Git.")
-        return 2
 
     print("Using default compute sizing and default network access.", flush=True)
     print("Creates one retained disk and runs three serverless calls.", flush=True)

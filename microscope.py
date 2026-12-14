@@ -10,7 +10,6 @@ Local execution uses trusted code in a subprocess; it is not a security sandbox.
 import argparse
 import hashlib
 import json
-import os
 import random
 import re
 import sqlite3
@@ -20,6 +19,8 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+
+from configuration import load_archil_environment
 
 ROOT = Path(__file__).resolve().parent
 
@@ -171,7 +172,7 @@ def local_run(work, data, stage):
 
 
 class Cloud:
-    """Optional Archil backend; not live-tested. Its task disk is retained."""
+    """Archil backend verified by the Phase 2 demo; its task disk is retained."""
 
     def __init__(self):
         """Create a dedicated cloud disk shared by the two execution stages."""
@@ -307,8 +308,11 @@ def main():
     parser.add_argument("--out", default="report.json", help="Output report path")
     args = parser.parse_args()
 
-    if args.cloud and not os.environ.get("ARCHIL_API_KEY"):
-        parser.error("Set ARCHIL_API_KEY locally first")
+    if args.cloud:
+        try:
+            load_archil_environment()
+        except (RuntimeError, ValueError) as error:
+            parser.error(str(error))
 
     # The synthetic source is removed automatically when this block ends.
     with tempfile.TemporaryDirectory() as temporary_directory:
