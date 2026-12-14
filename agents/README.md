@@ -8,7 +8,7 @@ is required. [Real-model local/cloud validation](../benchmarks/results/phase3/AG
 passed with `gpt-5.4-mini` on the repeated-small fixture. Both LLM runs expanded
 to 2088 and then finished; neither requested 3000 history. Offline mocks exercise
 control behavior, and this single live fixture does not establish general model quality.
-The latest 122-test suite passed locally, including a real helper round-trip against a
+The latest 129-test suite passed locally, including a real helper round-trip against a
 loopback HTTP mock server. That test needs permission to bind a loopback socket;
 it does not contact an external provider or consume credits.
 
@@ -76,8 +76,10 @@ rule-based output as model success.
 ## Walk through the code
 
 1. `microscope.py:main` selects the strategy and creates the shared backend.
-2. `TaskPlanner.plan` sends only the user request and a small catalog. It returns
-   one proposed target, objective, fields, time window, and computation profile.
+2. `TaskPlanner.plan` sends only the user request and a small catalog. The model
+   returns a `plan` envelope containing either a ready plan with a positive integer
+   target or an unsupported plan with a null target. After validation, the method
+   returns the inner plan: target, objective, fields, time window, and tool profile.
 3. `validate_plan` rejects unsupported shapes, extra fields, writes, code tools,
    other tables, and unsupported time windows. An `unsupported` plan stops for
    review. The controller checks the proposed target's permission before exporting.
@@ -128,13 +130,16 @@ The Phase 2 two-round implementation and its threshold are unchanged.
 The catalog supports a single initial account, the four transaction fields, all
 available dates, and a fixed transaction-summary tool. It does not support date
 filters, arbitrary SQL, generated Python, database writes, model-controlled compute,
-multiple initial targets, or general schema discovery. Prompts ask the model to
+multiple initial targets, or general schema discovery. One initial account can
+lead to iterative multi-hop investigation, terminal-account inspection, or
+objective-specific branches. Other mentioned IDs can be leads or exclusions.
+Prompts ask the model to
 escalate unsupported/ambiguous requests; validation cannot prove a model correctly
 understood every natural-language objective.
 
 ## Bounds and reporting
 
-The current prompt version is `phase3-agent-v3-verification-coverage`. Every `finish`
+The current prompt version is `phase3-agent-v4-planner-reliability`. Every `finish`
 includes `reason`, `unresolved_leads`, and `findings`. Reasons are short operational
 statements, not hidden reasoning or a verified justification. Providers disclose
 unvisited outgoing counterparties even when they fall below a strategy threshold
@@ -161,7 +166,9 @@ data-sharing policy gate, and no performance or memory savings have been measure
 Final reports separately expose `numerical_verified`, `disclosure_complete`, and
 `investigation_complete`, plus top-level `unreported_visible_leads`. Numerical and
 disclosure results are `null` until checked; investigation completeness remains
-`null` because no objective-specific evaluator exists. `completed` may coexist
+`null` because the Controller does not certify objective completeness. A separate
+synthetic fixture evaluator reports its narrower account-history coverage rubric.
+`completed` may coexist
 with `disclosure_complete: false`: the run stopped with correct totals but omitted
 visible leads. Honest disclosure does not require requesting every account, and
 neither an empty lead list nor accurate arithmetic proves a complete investigation.
@@ -201,9 +208,11 @@ supports different strategies and rejects invalid actions. They do not establish
 that a real model notices patterns, outperforms rules, or finds all relevant
 accounts. The live validator reports discovered downstream accounts without
 assuming an advantage. The subsequent [Phase 3.6 exploratory comparison](../benchmarks/results/phase3/PHASE35_36_20261215.md)
-adds an aggregate-payment baseline and seven explicit objectives. Six real LLM
-plans failed target validation before decisions; only the simple LLM case
-completed. These failures are retained and do not support general planner readiness.
+adds an aggregate-payment baseline and seven explicit objectives. Its original six
+planning failures remain preserved. The [planner reliability follow-up](../benchmarks/results/phase3/PLANNER_RELIABILITY_20261215.md)
+passed a 13-case planner gate and accepted all seven plans in a new evaluation.
+Two decision-stage coverage failures remain, including one omitted lead; these
+results do not establish general investigation readiness.
 
 Historical Phase 3.1/3.2 cloud evidence is tied to commit `95caf18` and does not
 validate this new computation/provider path. The separate linked real LLM run

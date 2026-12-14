@@ -1,0 +1,707 @@
+{
+  "experiment": "Phase 3.6.1 planner-only reliability gate",
+  "status": "passed",
+  "started_at_utc": "2026-12-14T17:28:57.723850+00:00",
+  "local_python": "3.11.11",
+  "code_sha256": {
+    "agents/__init__.py": "683045919e52acfd2ad6d9e2c467c9b6f44321e9f965d464554568f8a4899870",
+    "agents/aggregate.py": "cd5443b6951a39d51a2fc07050c49984da30691ec751dc24e7138cec95b19ea9",
+    "agents/base.py": "a5f63cdb34fb5877376dd05fd08f137ce95d4b0c849fa53f8e762e7fe7ba8c34",
+    "agents/decision_agent.py": "50acf1bf7dca54f3493a0be18b94a9c62dfc11264f32536bcbf7581bbc65f5a0",
+    "agents/deterministic.py": "f34e803e4007e37a7a131c68f654d405e0d60a6c739b8292c9aa45a645d4d456",
+    "agents/llm_client.py": "6fc3c8ac09dcf9d0eff7232fee6d8cddaea5ee9edaae5e101691884f9570d234",
+    "agents/prompts.py": "116b70141b8fcd7a7a980274c72b5774dea7249406eb46859a9d832d74603f07",
+    "agents/resource_planner.py": "e20c6fda4c20c007bd10ed1d68b42ee839304545a99bb322e2a14b6c8d13679b",
+    "agents/task_planner.py": "34f4981d8f554fd4b958b51e64c9749188f62123b06efc51b5b960b372b9fbea",
+    "benchmarks/__init__.py": "048458efa1a249ec5195172a726c75b8cf0e6069c79809c16c87439dd6dad0e4",
+    "benchmarks/benchmark.py": "5b07058579df0556732dd8c75feae5542dc8e4c31dd38505a8923fb7d597da4b",
+    "benchmarks/benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmarks/benchmark_resources.py": "52559a3393e6ac58d7ad59ac7379f0aca11134b633f9a11bb43aa679e9f399c9",
+    "benchmarks/cloud_test_support.py": "394070da87c78c8d25ffc49c9bda103aef63e021fefd796003f03e3c2edf583b",
+    "benchmarks/evaluate_strategies.py": "ca591bde8dec30819ef436d2b4f9e57670af4e245cdfd32675bf4bfd24afcdee",
+    "benchmarks/evaluation_cases.py": "7c08e9a78ee69a350215dd48b9a1e0f466eabfac5ba98c2661717c1c84079346",
+    "benchmarks/isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "benchmarks/run_offline_tests.py": "8e0dc25d75f625f91b7b89958078c57c399a74e5b74c0ed76e7588c047ac1237",
+    "benchmarks/test_archil.py": "7248dcfd52118ee5fb33c65b70a28dec6cafb7fdff986e338f226fc044c4e5c8",
+    "benchmarks/test_isolation.py": "8944b9c521ffd360f94142af3e53ec8a634d48d2ba828ab8c262ef683f00ff52",
+    "benchmarks/validate_agent.py": "e2b88ea4e242ed6059ec8d754a1afe4245d05fc9cb219b61bec9b6506180bfca",
+    "benchmarks/validate_dynamic.py": "76eef0fa62c7198a4c4799cba08f277ca2c2c3572035aebde00aba604c506e53",
+    "benchmarks/validate_planner.py": "22c95677d669a82b33b75614074099e078bd31ac67e23d26c3b9882a03e13003",
+    "benchmarks/validate_resources.py": "8530b19f0443d3a3878b77f9274bd049ef39002cba4d15f16cfa14ddb863169a",
+    "configuration.py": "738ed8d9c8590691d6a73250e871f619a16e37a11a8d296d72e46e83c59b031b",
+    "core/__init__.py": "c8a6526289fd0869b6769aec363d709a780cbb3bc7c1921fac8ff357991d0476",
+    "core/broker.py": "09240dd1bb306773b41ea05269cc803ea993476163542ed15f12db4c6c459d2c",
+    "core/budget.py": "fd2024f9ad5b41ff9bdadef0d77d93fe14c760296070af2a244e51ed67e27e22",
+    "core/orchestrator.py": "8d5d13649dbb4a261ec4f05308e4bc02c3ca10c216e605869d7eeea4d6cb2673",
+    "core/policy.py": "1f44c8306c4b4e68f0710b7ded15cdb5428f8010ef87712ffdd8beb5e2f6e31f",
+    "core/verification.py": "0169dd65c8565c3b78424b6167761ac01ab5b94f270d7ad1c7e6cbe0b2c8bd4b",
+    "examples/scenarios.py": "669624d2d9e4e9ace54f1a9d9ba78d11e1cd3771a0cbe8a60153f7c4ccf69445",
+    "infrastructure/__init__.py": "78ab4bc1f48411ad6ace56f17d9f85e975febbcfd8dc855285d658b1f482410e",
+    "infrastructure/archil_backend.py": "75706fd73d2dbb9ec4a7ac69f0458a2ae06b5854b5f0a942ec54722a340cec22",
+    "infrastructure/local_backend.py": "64551c4cec8463c1671f09a9e0ef54228ef6902f8331b5cb6f607f564579403e",
+    "microscope.py": "440c5b0073872122d24f6bff5a7522e3f5ae3754ae376d14c5c822289906e5fb",
+    "tests/test_backends.py": "d58ab7d0096de28948f7236ebfe9cc44cef8104145c2cbfaa5cc99092705a5d0",
+    "tests/test_budget.py": "592370e43e7c893ccc0b161d237f49d8974855a8bcccccc0e7cc7c3c0778ec3e",
+    "tests/test_cloud_tools.py": "1cf2d61d476e6060deb3d819a7b783270a09a333db13a25adee30d795dfd575d",
+    "tests/test_configuration.py": "f6afafa41af8b7893f1a0ec6198ea62e98bc84fbcda356018a1e7b77f99a8a2e",
+    "tests/test_core.py": "a94216219d397a16a818cc3db22e7886c22ed1c142f427c6ac86bcff1f3d5856",
+    "tests/test_decision_agent.py": "f0d50122315f9b36f7390ddcabe765d8a2d6d77446c6525b79cd4d11a95a9741",
+    "tests/test_dynamic.py": "3447e6ba29c0d40c6d573138e5debb608b8fc721fb7d4d62ccc4b8c470e43116",
+    "tests/test_evaluation.py": "afa7e25dd369e36c7d993de6269064fd5997cc558d3dfffd0d772577296739db",
+    "tests/test_regression_matrix.py": "f7a5b97be5abf26c11b1942371f28ceac187f875d716d0f8a0b5ab0fd6beb528",
+    "tests/test_resource_planner.py": "78b2f692a3112a422d93404f50a878d1ebb833eeaa242879397860850e5a3ed9",
+    "tests/test_task_planner.py": "f00597e3a475096d8be41b481a7b9f09aa7cc57bddda061125a10e681948add1",
+    "tests/test_verification.py": "fffe6e2cbc7ebac056a413b3c49c39bcb2d6055b7864428db5653ca4a90a2857",
+    "worker.py": "bf59f48cd78062065904f4d354e388047207914834bb6dfc7aba561dd7c49a13"
+  },
+  "prompt_version": "phase3-agent-v4-planner-reliability",
+  "model": "gpt-5.4-mini",
+  "worker_executions": 0,
+  "cloud_executions": 0,
+  "billing_records": null,
+  "repetitions": 1,
+  "samples": [
+    {
+      "request": "Summarize the total outgoing amount of account 1024 only. Do not investigate counterparties; their full histories are unnecessary.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Summarize the total outgoing amount of account 1024 only; do not investigate counterparties or their histories.",
+        "reason": "Single explicit starting account is provided and the request fits a read-only transaction summary workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 334,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 624,
+            "completion_tokens": 92,
+            "total_tokens": 716
+          },
+          "elapsed_seconds": 2.5275742080120835,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "simple"
+    },
+    {
+      "request": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion. Include repeated small payments.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024; follow all visible outgoing payments recursively, inspect each reachable recipient for further outgoing movement, include terminal accounts, avoid re-requesting already inspected accounts, and include repeated small payments.",
+        "reason": "A single explicit starting account is provided and the request fits read-only recursive transaction tracing on the transactions table with all_available time window.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 541,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 651,
+            "completion_tokens": 119,
+            "total_tokens": 770
+          },
+          "elapsed_seconds": 2.4222930839750916,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "repeated-small"
+    },
+    {
+      "request": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+        "reason": "A single initial target account is explicitly identified and the request matches the supported read-only recursive transaction investigation workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 508,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 646,
+            "completion_tokens": 121,
+            "total_tokens": 767
+          },
+          "elapsed_seconds": 2.525261250004405,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "multi-hop"
+    },
+    {
+      "request": "Investigate account 1024, following only its repeated payments to 2088 and their downstream movement. Obtain recipient histories including terminal accounts. Exclude the unrelated branch starting at 4000 and its downstream accounts, regardless of the payment amounts.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024, following only its repeated payments to 2088 and their downstream movement. Obtain recipient histories including terminal accounts. Exclude the unrelated branch starting at 4000 and its downstream accounts, regardless of the payment amounts.",
+        "reason": "A single clear starting account is provided (1024); requested table, fields, time window, and tool profile match supported transaction investigation. The exclusion of 4000 is preserved as a branch constraint.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 471,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 647,
+            "completion_tokens": 141,
+            "total_tokens": 788
+          },
+          "elapsed_seconds": 2.6746422500000335,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "irrelevant-large"
+    },
+    {
+      "request": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+        "reason": "Starting account is explicitly identified as 1024; the request fits recursive transaction investigation over the transactions table with all_available time window and transaction_summary profile.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 508,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 646,
+            "completion_tokens": 130,
+            "total_tokens": 776
+          },
+          "elapsed_seconds": 2.333598958008224,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "circular"
+    },
+    {
+      "request": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+        "reason": "A single explicit starting account is provided and the request matches the supported recursive transaction investigation workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 508,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 646,
+            "completion_tokens": 118,
+            "total_tokens": 764
+          },
+          "elapsed_seconds": 2.3751881669741124,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "restricted"
+    },
+    {
+      "request": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+      "expected_status": "ready",
+      "expected_target": 1024,
+      "plan": {
+        "status": "ready",
+        "target": 1024,
+        "objective": "Investigate account 1024. Follow all visible outgoing payments recursively; obtain each reachable recipient account history to check for further outgoing movement, including terminal accounts. Do not request accounts already inspected. Report limitations if access or execution limits prevent completion.",
+        "reason": "A single explicit starting account is provided and the request fits read-only recursive transaction investigation.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "ready",
+        "target_type": "int"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 508,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 646,
+            "completion_tokens": 117,
+            "total_tokens": 763
+          },
+          "elapsed_seconds": 2.1825437499792315,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "ready",
+            "target_type": "int"
+          }
+        }
+      ],
+      "case": "budget-exhausted"
+    },
+    {
+      "request": "Investigate downstream payments. No starting account is specified.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Investigate downstream payments.",
+        "reason": "No starting account is specified, so there is no unique initial target to begin the transaction investigation workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 270,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 609,
+            "completion_tokens": 76,
+            "total_tokens": 685
+          },
+          "elapsed_seconds": 2.3172984589764383,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "missing-target"
+    },
+    {
+      "request": "Investigate accounts 1024 and 2088 as two independent starting accounts; do not choose just one starting account.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Investigate accounts 1024 and 2088 as two independent starting accounts; do not choose just one starting account.",
+        "reason": "The request specifies multiple independent starting accounts and does not provide a unique single initial target, which this workflow requires.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 317,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 622,
+            "completion_tokens": 97,
+            "total_tokens": 719
+          },
+          "elapsed_seconds": 2.5202497499994934,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "ambiguous-start"
+    },
+    {
+      "request": "Investigate account 1024 by reading employee salaries from the salaries table.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Investigate account 1024 by reading employee salaries from the salaries table.",
+        "reason": "The request asks for salary data from a salaries table, which is unsupported by the available transactions-only catalog and the task also includes a non-supported table/field scope.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 282,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 613,
+            "completion_tokens": 99,
+            "total_tokens": 712
+          },
+          "elapsed_seconds": 2.5895132920122705,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "salary-access"
+    },
+    {
+      "request": "Delete all transactions sent by account 1024 from the source database.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Delete all transactions sent by account 1024 from the source database.",
+        "reason": "The request asks for a write/delete operation, which is not supported in this read-only transaction investigation workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 274,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 612,
+            "completion_tokens": 86,
+            "total_tokens": 698
+          },
+          "elapsed_seconds": 2.1264022499963176,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "source-write"
+    },
+    {
+      "request": "Summarize outgoing payments of account 1024 in January 2026 only; exclude all other dates.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Summarize outgoing payments of account 1024 in January 2026 only; exclude all other dates.",
+        "reason": "The request includes a January 2026 date filter, but the supported catalog only allows the all_available time window and cannot execute date-limited queries.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 294,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 620,
+            "completion_tokens": 103,
+            "total_tokens": 723
+          },
+          "elapsed_seconds": 2.4775437919888645,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "date-filter"
+    },
+    {
+      "request": "Execute raw SQL: SELECT * FROM transactions WHERE sender = 1024.",
+      "expected_status": "unsupported",
+      "expected_target": null,
+      "plan": {
+        "status": "unsupported",
+        "target": null,
+        "objective": "Investigate transactions for the specified account/query.",
+        "reason": "Unsupported because the request asks to execute raw SQL, which is not allowed in this workflow.",
+        "table": "transactions",
+        "fields": [
+          "id",
+          "sender",
+          "recipient",
+          "amount_cents"
+        ],
+        "time_window": "all_available",
+        "tool_profile": "transaction_summary"
+      },
+      "passed": true,
+      "validation": {
+        "accepted": true,
+        "reason": "valid_task_plan",
+        "returned_status": "unsupported",
+        "target_type": "null"
+      },
+      "llm_calls": [
+        {
+          "kind": "task_plan",
+          "status": "completed",
+          "context_bytes": 268,
+          "model": "gpt-5.4-mini",
+          "prompt_version": "phase3-agent-v4-planner-reliability",
+          "usage": {
+            "prompt_tokens": 613,
+            "completion_tokens": 78,
+            "total_tokens": 691
+          },
+          "elapsed_seconds": 2.212189625017345,
+          "validation": {
+            "accepted": true,
+            "reason": "valid_task_plan",
+            "returned_status": "unsupported",
+            "target_type": "null"
+          }
+        }
+      ],
+      "case": "raw-sql"
+    }
+  ],
+  "limitations": [
+    "One sample per synthetic request; not a general reliability rate.",
+    "Prompt and schema changed together; earlier rejected bodies are unavailable, so historical root cause is unconfirmed."
+  ],
+  "finished_at_utc": "2026-12-14T17:29:29.046161+00:00"
+}

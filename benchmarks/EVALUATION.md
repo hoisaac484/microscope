@@ -128,3 +128,41 @@ performance study proposed in the original roadmap.
 
 All raw evidence records source SHA-256 hashes. Historical evidence remains
 unchanged and applies to the source revision it originally hashed.
+
+## Phase 3.6.1: planner reliability follow-up
+
+The original evaluation preserved six `invalid_task_target` failures. The follow-up
+uses prompt version `phase3-agent-v4-planner-reliability`, clarifying one initial
+target versus later discovery. Its response is `{"plan": {...}}`, with a nested
+`anyOf` coupling `ready` to a positive integer and `unsupported` to null. The
+Python validator still enforces types, supported fields, and target consistency.
+The object-root/nested-union design follows the official
+[OpenAI Structured Outputs documentation](https://developers.openai.com/api/docs/guides/structured-outputs).
+Permission, evidence, resource, and network policies are unchanged.
+
+Run the inexpensive planner-only gate first:
+
+```bash
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.validate_planner
+```
+
+It calls the model once for each of the seven existing objectives (expect ready,
+target 1024) and six negative requests: missing target, ambiguous starting accounts,
+salary access, source deletion, date filtering, and raw SQL. Negative requests must
+produce a valid unsupported/null plan, not a malformed response. No worker or
+cloud runs occur. Only after this gate passes should the complete comparison be
+rerun using `evaluate_strategies --include-llm`. Baseline local runs are cheap and
+are repeated unchanged for the new comparison; Phase 2/3.5 cloud runs are not.
+
+`llm_calls[].validation` separates transport completion from application-level
+plan validation. It records only acceptance, a stable reason code, allowlisted
+returned status, and target type. `accepted: true` with `returned_status:
+unsupported` means a valid refusal to plan, not permission to execute. Rejected
+plan bodies, arbitrary status text, target values, user requests, and model reasons
+are not copied into these diagnostics. Synthetic gate requests and accepted plans
+are explicitly published as evaluation evidence.
+
+Both prompt and schema changed together. Improvements do not retrospectively
+identify the exact cause of the six historical failures, whose rejected bodies
+were not captured. One new run per case remains exploratory, without automatic
+retries or deterministic fallback.

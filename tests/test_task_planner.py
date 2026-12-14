@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 from agents.llm_client import LLMClient, LLMError, NoRedirect, load_llm_settings, transport
 from agents.task_planner import TaskPlanner, validate_plan
-from agents.prompts import FIELDS
+from agents.prompts import FIELDS, PLAN_SCHEMA
 from core.budget import WorkspaceBudget
 from core.orchestrator import run_workspace
 from core.policy import InvalidAction
@@ -46,8 +46,78 @@ class ScriptedClient:
 
 
 class TestTaskPlanner(unittest.TestCase):
+    def test_schema_couples_status_and_target_under_an_object_root(self):
+        self.assertEqual(PLAN_SCHEMA['type'], 'object')
+        self.assertEqual(PLAN_SCHEMA['required'], ['plan'])
+        self.assertFalse(PLAN_SCHEMA['additionalProperties'])
+        ready, unsupported = PLAN_SCHEMA['properties']['plan']['anyOf']
+        self.assertEqual(ready['properties']['status']['enum'], ['ready'])
+        self.assertEqual(ready['properties']['target'], {'type': 'integer', 'minimum': 1})
+        self.assertEqual(unsupported['properties']['status']['enum'], ['unsupported'])
+        self.assertEqual(unsupported['properties']['target'], {'type': 'null'})
+
+    def test_inconsistent_and_invalid_targets_still_rejected_with_safe_diagnostics(self):
+        for status, target, target_type in (('ready', None, 'null'), ('unsupported', 1024, 'int'),
+                                          ('ready', True, 'bool'), ('ready', -1, 'int'),
+                                          ('ready', 'private-target', 'str')):
+            with self.subTest(status=status, target_type=target_type):
+                plan = {**ready_plan(), 'status': status, 'target': target,
+                        'objective': 'private-objective', 'reason': 'private-model-text'}
+                client = ScriptedClient([{'plan': plan}])
+                planner = TaskPlanner(client)
+                with self.assertRaisesRegex(InvalidAction, 'invalid_task_target'):
+                    planner.plan('private-user-request', 5)
+                self.assertEqual(planner.validation, {
+                    'accepted': False, 'reason': 'invalid_task_target',
+                    'returned_status': status, 'target_type': target_type})
+                self.assertEqual(client.calls[0]['validation'], planner.validation)
+                self.assertNotIn('private-', json.dumps(client.calls))
+
+    def test_envelope_is_required_and_extra_fields_do_not_trigger_fallback(self):
+        for response in (ready_plan(), [], {'plan': ready_plan(), 'extra': 'private-text'},
+                         {'plan': {'status': 'private-status', 'target': 'private-target'}}):
+            client = ScriptedClient([response])
+            with self.assertRaises(InvalidAction):
+                TaskPlanner(client).plan('Investigate 1024', 5)
+            self.assertEqual(len(client.calls), 1)
+            self.assertFalse(client.calls[0]['validation']['accepted'])
+            self.assertNotIn('private-', json.dumps(client.calls))
+
+    def test_valid_unsupported_plan_is_validated_without_authorizing_execution(self):
+        response = {'plan': {**ready_plan(), 'status': 'unsupported', 'target': None}}
+        client = ScriptedClient([response])
+        result = TaskPlanner(client).plan('Investigate an unspecified account', 5)
+        self.assertEqual(result['status'], 'unsupported')
+        self.assertEqual(client.calls[0]['validation'], {
+            'accepted': True, 'reason': 'valid_task_plan', 'returned_status': 'unsupported', 'target_type': 'null'})
+
+    def test_rejected_diagnostic_survives_in_controller_report_without_export(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            path = Path(temporary) / 'source.db'
+            seed_scenario(path, 'simple')
+            client = ScriptedClient([{'plan': {**ready_plan(), 'status': 'unsupported'}}])
+            result = run_workspace(path, planner=TaskPlanner(client))
+            self.assertEqual(result['reason'], 'invalid_task_target')
+            self.assertFalse(result['llm_calls'][0]['validation']['accepted'])
+            self.assertEqual(result['stages'], [])
+            self.assertEqual(result['scope'], [])
+            self.assertNotIn('plan', result)
+            self.assertTrue(result['cleanup']['verified'])
+
+    def test_planner_gate_requires_expected_target_and_proper_unsupported_status(self):
+        from benchmarks.validate_planner import check_case
+        for response, status, target, passed in (
+            ({'plan': ready_plan()}, 'ready', 1024, True),
+            ({'plan': ready_plan(2088)}, 'ready', 1024, False),
+            ({'plan': ready_plan()}, 'unsupported', None, False),
+            ({'plan': {**ready_plan(), 'status': 'unsupported'}}, 'ready', 1024, False),
+            ({'plan': {**ready_plan(), 'status': 'unsupported', 'target': None}}, 'unsupported', None, True),
+        ):
+            sample = check_case(ScriptedClient([response]), 'Synthetic test', status, target)
+            self.assertEqual(sample['passed'], passed)
+
     def test_catalog_has_only_supported_fields_and_no_source_data(self):
-        client = ScriptedClient([ready_plan()])
+        client = ScriptedClient([{'plan': ready_plan()}])
         result = TaskPlanner(client).plan('Investigate account 1024', 5)
         self.assertEqual(result['target'], 1024)
         context = client.contexts[0]
@@ -67,7 +137,7 @@ class TestTaskPlanner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'source.db'
             seed_scenario(path, 'simple')
-            client = ScriptedClient([ready_plan(9999)])
+            client = ScriptedClient([{'plan': ready_plan(9999)}])
             result = run_workspace(path, planner=TaskPlanner(client), request='Investigate 9999')
             self.assertEqual(result['reason'], 'target_not_authorized')
             self.assertEqual(result['stages'], [])
@@ -79,7 +149,7 @@ class TestTaskPlanner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'source.db'
             seed_scenario(path, 'simple')
-            result = run_workspace(path, planner=TaskPlanner(ScriptedClient([task])))
+            result = run_workspace(path, planner=TaskPlanner(ScriptedClient([{'plan': task}])))
             self.assertEqual(result['reason'], 'unsupported_task')
             self.assertEqual(result['stages'], [])
             self.assertTrue(result['cleanup']['verified'])
@@ -88,7 +158,7 @@ class TestTaskPlanner(unittest.TestCase):
         now = [0]
         def slow_plan(context):
             now[0] = 2
-            return ready_plan()
+            return {'plan': ready_plan()}
         with tempfile.TemporaryDirectory() as temporary:
             path = Path(temporary) / 'source.db'
             seed_scenario(path, 'simple')

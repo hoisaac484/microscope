@@ -172,3 +172,18 @@ offline tests passed, both cloud smoke cases passed, and the 21-sample compariso
 completed. Six of seven LLM cases failed target validation at planning time;
 those cases did not exercise LLM decisions. No retries, prompt tuning, billing
 claims, or performance superiority claims were introduced.
+
+## Phase 3.6.1 planner reliability follow-up
+
+```bash
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.validate_planner
+# Continue only after all supported and unsupported cases pass:
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.evaluate_strategies --include-llm
+```
+
+The [new evidence](results/phase3/PLANNER_RELIABILITY_20261215.md) records 129
+offline tests, 13/13 planner-only cases, and 7/7 accepted plans in the full
+comparison. The LLM still stopped early on two unrestricted objectives and omitted
+one lead. Both old and new outcomes remain available; no cloud experiments were
+rerun. See [the protocol](EVALUATION.md#phase-361-planner-reliability-follow-up)
+for schema changes and safe rejected-plan diagnostics.

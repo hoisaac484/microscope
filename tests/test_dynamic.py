@@ -2,6 +2,7 @@
 
 import json
 import sqlite3
+from contextlib import closing
 import tempfile
 import unittest
 from pathlib import Path
@@ -43,7 +44,7 @@ class TestDynamicLoop(unittest.TestCase):
         self.database = Path(self.directory.name) / 'source.db'
 
     def seed(self, rows):
-        with sqlite3.connect(self.database) as database:
+        with closing(sqlite3.connect(self.database)) as database, database:
             database.executescript('''
                 CREATE TABLE transactions(id INTEGER PRIMARY KEY, sender INTEGER,
                                           recipient INTEGER, amount_cents INTEGER);

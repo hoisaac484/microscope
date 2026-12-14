@@ -1,11 +1,11 @@
 """Propose one initial account using only a small, supported task catalog."""
 
 from core.policy import InvalidAction, positive_integer
-from .prompts import FIELDS, PLAN_SCHEMA, PLANNER_PROMPT
+from .prompts import FIELDS, PLAN_SCHEMA, PLANNER_PROMPT, READY_PLAN_SCHEMA
 
 
 def validate_plan(plan):
-    if type(plan) is not dict or set(plan) != set(PLAN_SCHEMA['properties']):
+    if type(plan) is not dict or set(plan) != set(READY_PLAN_SCHEMA['properties']):
         raise InvalidAction('invalid_task_plan')
     if (plan['status'] not in ('ready', 'unsupported')
             or plan['table'] != 'transactions' or type(plan['fields']) is not list
@@ -24,11 +24,27 @@ def validate_plan(plan):
     return plan
 
 
+def plan_diagnostics(plan, accepted, reason):
+    """Retain bounded categories only, never rejected text or actual target values."""
+    status = plan.get('status') if type(plan) is dict else None
+    if type(status) is not str or status not in ('ready', 'unsupported'):
+        status = 'invalid_or_missing'
+    if type(plan) is not dict or 'target' not in plan:
+        target_type = 'missing'
+    else:
+        target_type = {type(None): 'null', bool: 'bool', int: 'int', float: 'float',
+                       str: 'str', list: 'list', dict: 'dict'}.get(type(plan['target']), 'other')
+    return {'accepted': accepted, 'reason': reason,
+            'returned_status': status, 'target_type': target_type}
+
+
 class TaskPlanner:
     def __init__(self, client):
         self.client = client
+        self.validation = None
 
     def plan(self, request, timeout_seconds):
+        self.validation = None
         if type(request) is not str or not request.strip() or len(request) > 4096:
             raise InvalidAction('invalid_task_request')
         context = {'request': request, 'catalog': {
@@ -36,5 +52,20 @@ class TaskPlanner:
             'time_window': 'all_available', 'tool_profile': 'transaction_summary',
             'initial_accounts': 1,
         }}
-        return validate_plan(self.client.complete('task_plan', PLANNER_PROMPT, context,
-                                                 PLAN_SCHEMA, timeout_seconds))
+        call_index = len(self.client.calls)
+        response = self.client.complete('task_plan', PLANNER_PROMPT, context, PLAN_SCHEMA, timeout_seconds)
+        plan = response.get('plan') if type(response) is dict else None
+        try:
+            if type(response) is not dict or set(response) != {'plan'}:
+                raise InvalidAction('invalid_task_plan_envelope')
+            validated = validate_plan(plan)
+        except InvalidAction as error:
+            self.validation = plan_diagnostics(plan, False, str(error))
+            raise
+        else:
+            self.validation = plan_diagnostics(plan, True, 'valid_task_plan')
+            return validated
+        finally:
+            # Transport completion and application validation are separate outcomes.
+            if len(self.client.calls) > call_index:
+                self.client.calls[call_index]['validation'] = self.validation

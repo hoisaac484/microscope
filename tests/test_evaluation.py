@@ -1,7 +1,10 @@
 """Quality metrics must not confuse safe execution with objective completion."""
 
 import copy
+import sqlite3
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from agents.aggregate import AggregatePaymentProvider
@@ -14,6 +17,32 @@ from worker import summarize
 
 
 class TestEvaluation(unittest.TestCase):
+    def test_fixture_connections_close_on_success_and_failure(self):
+        from examples.scenarios import seed_scenario
+        from microscope import seed
+        connections = []
+        original = sqlite3.connect
+
+        def track(*args, **kwargs):
+            connection = original(*args, **kwargs)
+            connections.append(connection)
+            return connection
+
+        with tempfile.TemporaryDirectory() as directory, patch('sqlite3.connect', side_effect=track):
+            paths = [Path(directory) / f'{index}.db' for index in range(3)]
+            seed(paths[0], 10)
+            seed_scenario(paths[1], 'simple')
+            CASES[0].seed(paths[2])
+            for seeder, path in ((lambda p: seed(p, 10), paths[0]),
+                                 (lambda p: seed_scenario(p, 'simple'), paths[1]),
+                                 (CASES[0].seed, paths[2])):
+                with self.assertRaises(sqlite3.OperationalError):
+                    seeder(path)
+        self.assertEqual(len(connections), 6)
+        for connection in connections:
+            with self.assertRaisesRegex(sqlite3.ProgrammingError, 'closed'):
+                connection.execute('SELECT 1')
+
     @classmethod
     def setUpClass(cls):
         cls.cases = {case.name: case for case in CASES}

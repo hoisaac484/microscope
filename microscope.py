@@ -13,6 +13,7 @@ import json
 import random
 import re
 import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -30,7 +31,7 @@ def seed(path, n=100000):
     # A fixed seed produces the same synthetic data on every run.
     random_generator = random.Random(42)
 
-    with sqlite3.connect(path) as database:
+    with closing(sqlite3.connect(path)) as database, database:
         database.executescript("""
             CREATE TABLE transactions (
                 id INTEGER PRIMARY KEY,

@@ -5,6 +5,7 @@ each explicit task. Only the task text and approved summaries reach the agent.
 """
 
 import sqlite3
+from contextlib import closing
 from dataclasses import dataclass
 
 
@@ -18,7 +19,7 @@ class EvaluationCase:
     allocation_limit: int = 10
 
     def seed(self, path):
-        with sqlite3.connect(path) as database:
+        with closing(sqlite3.connect(path)) as database, database:
             database.execute('CREATE TABLE transactions(id INTEGER PRIMARY KEY, sender INTEGER, '
                              'recipient INTEGER, amount_cents INTEGER)')
             database.executemany('INSERT INTO transactions VALUES (?, ?, ?, ?)', self.rows)

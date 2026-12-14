@@ -1,6 +1,7 @@
 """Small synthetic fixtures for comparing strategies, not claims about fraud."""
 
 import sqlite3
+from contextlib import closing
 
 SCENARIOS = ('repeated-small', 'branches', 'simple', 'unauthorized')
 
@@ -18,7 +19,7 @@ def seed_scenario(path, name):
         rows = [(1, 1024, 9999, 150000)]
     else:
         raise ValueError('Unknown synthetic scenario')
-    with sqlite3.connect(path) as database:
+    with closing(sqlite3.connect(path)) as database, database:
         database.execute('CREATE TABLE transactions(id INTEGER PRIMARY KEY, sender INTEGER, '
                          'recipient INTEGER, amount_cents INTEGER)')
         database.executemany('INSERT INTO transactions VALUES(?, ?, ?, ?)', rows)

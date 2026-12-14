@@ -57,7 +57,7 @@ class TestDecisionAgent(unittest.TestCase):
 
     def run_llm(self, replies, scenario='repeated-small', backend=None, **options):
         seed_scenario(self.path, scenario)
-        client = ScriptedClient([ready_plan(), *replies])
+        client = ScriptedClient([{'plan': ready_plan()}, *replies])
         backend = backend if backend is not None else Observations()
         result = run_workspace(self.path, provider=LLMDecisionProvider(client),
                                planner=TaskPlanner(client), backend=backend,
