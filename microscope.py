@@ -1,89 +1,325 @@
-"""MicroScope: bounded task-specific workspace prototype (synthetic data only)."""
-import argparse, hashlib, json, os, random, re, sqlite3, subprocess, sys, tempfile, time, uuid
+"""MicroScope controller: give a worker only the data approved for its task.
+
+Suggested reading order:
+    main() -> seed() -> demo() -> Broker -> local_run() -> worker.analyze()
+
+The controller owns the source database. The worker receives a JSON subset.
+Local execution uses trusted code in a subprocess; it is not a security sandbox.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+import random
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import time
+import uuid
 from pathlib import Path
-from worker import analyze
-ROOT=Path(__file__).resolve().parent
+
+ROOT = Path(__file__).resolve().parent
+
 
 def seed(path, n=100000):
-    rng=random.Random(42)
-    with sqlite3.connect(path) as db:
-        db.executescript('CREATE TABLE transactions(id INTEGER PRIMARY KEY,sender INTEGER,recipient INTEGER,amount_cents INTEGER); CREATE TABLE salaries(employee INTEGER, salary_cents INTEGER);')
-        db.executemany('INSERT INTO transactions VALUES(?,?,?,?)',((i, rng.randrange(100,10000),rng.randrange(100,10000),rng.randrange(100,90000)) for i in range(1,n+1)))
-        db.executemany('INSERT INTO transactions VALUES(?,?,?,?)',[(n+1,1024,2088,150000),(n+2,2088,3000,140000)])
-        db.execute('INSERT INTO salaries VALUES(1,99999999)')
-        db.executescript('CREATE INDEX tx_sender ON transactions(sender); CREATE INDEX tx_recipient ON transactions(recipient);')
+    """Create a demo database with n random transactions and two known transfers."""
+    # A fixed seed produces the same synthetic data on every run.
+    random_generator = random.Random(42)
+
+    with sqlite3.connect(path) as database:
+        database.executescript("""
+            CREATE TABLE transactions (
+                id INTEGER PRIMARY KEY,
+                sender INTEGER,
+                recipient INTEGER,
+                amount_cents INTEGER
+            );
+            CREATE TABLE salaries (
+                employee INTEGER,
+                salary_cents INTEGER
+            );
+        """)
+
+        random_transactions = (
+            (
+                transaction_id,
+                random_generator.randrange(100, 10000),
+                random_generator.randrange(100, 10000),
+                random_generator.randrange(100, 90000),
+            )
+            for transaction_id in range(1, n + 1)
+        )
+        database.executemany(
+            "INSERT INTO transactions VALUES (?, ?, ?, ?)",
+            random_transactions,
+        )
+
+        # These transfers let the investigation follow 1024 -> 2088 -> 3000.
+        database.executemany(
+            "INSERT INTO transactions VALUES (?, ?, ?, ?)",
+            [(n + 1, 1024, 2088, 150000), (n + 2, 2088, 3000, 140000)],
+        )
+        # Salary data exists in the source but must never be exported.
+        database.execute("INSERT INTO salaries VALUES (1, 99999999)")
+        database.executescript("""
+            CREATE INDEX tx_sender ON transactions(sender);
+            CREATE INDEX tx_recipient ON transactions(recipient);
+        """)
+
 
 def plan(request):
-    # Bounded deterministic fallback; not an LLM or a general NL parser.
-    m=re.fullmatch(r'investigate (?:customer|account) (\d+)',request.strip(),re.I)
-    if not m: raise ValueError('Supported request: investigate customer 1024')
-    return {'target':int(m.group(1)), 'operation':'investigate', 'vcpu':1,'memory_mib':2048}
+    """Parse a supported request into a task plan; check permissions later."""
+    # This is a fixed text parser, not an LLM or a general language parser.
+    match = re.fullmatch(
+        r"investigate (?:customer|account) (\d+)", request.strip(), re.I
+    )
+    if not match:
+        raise ValueError("Supported request: investigate customer 1024")
+
+    return {
+        "target": int(match.group(1)),
+        "operation": "investigate",
+        "vcpu": 1,
+        "memory_mib": 2048,
+    }
+
 
 class Broker:
-    def __init__(self,path,target):
-        if target != 1024: raise PermissionError('Demo principal is authorised for account 1024 only')
-        self.db=sqlite3.connect(Path(path).resolve().as_uri()+'?mode=ro',uri=True)
-        self.db.row_factory=sqlite3.Row
-        self.db.execute('BEGIN')
-        self.target=target; self.scope={target}; self.events=[]
-    def close(self): self.db.close()
+    """Control which source records the worker can receive."""
+
+    def __init__(self, path, target):
+        """Open the source read-only and start with access to the target account."""
+        if target != 1024:
+            raise PermissionError("Demo principal is authorised for account 1024 only")
+
+        database_uri = Path(path).resolve().as_uri() + "?mode=ro"
+        self.db = sqlite3.connect(database_uri, uri=True)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute("BEGIN")  # Keep reads in one consistent transaction.
+        self.target = target
+        self.scope = {target}  # Accounts currently approved for this task.
+        self.events = []  # Audit trail of approved and denied requests.
+
+    def close(self):
+        """Release the source database connection."""
+        self.db.close()
+
     def extract(self):
-        marks=','.join('?' for _ in self.scope); args=sorted(self.scope)*2
-        rows=self.db.execute(f'SELECT id,sender,recipient,amount_cents FROM transactions WHERE sender IN ({marks}) OR recipient IN ({marks}) ORDER BY id',args)
-        return {'target':self.target,'transactions':[dict(r) for r in rows]}
+        """Return transactions involving approved accounts, using four columns."""
+        placeholders = ",".join("?" for _ in self.scope)
+        # Bind the account list twice: once for senders, once for recipients.
+        parameters = sorted(self.scope) * 2
+        rows = self.db.execute(
+            f"""
+            SELECT id, sender, recipient, amount_cents
+            FROM transactions
+            WHERE sender IN ({placeholders}) OR recipient IN ({placeholders})
+            ORDER BY id
+            """,
+            parameters,
+        )
+        return {
+            "target": self.target,
+            "transactions": [dict(row) for row in rows],
+        }
+
     def expand(self, table, account):
-        # Explicit demo grant AND evidence of direct high-value outgoing transfer.
-        allowed=table=='transactions' and type(account) is int and account==2088 and self.db.execute('SELECT 1 FROM transactions WHERE sender=? AND recipient=? AND amount_cents>=100000',(self.target,account)).fetchone() is not None
-        self.events.append({'table':table,'account':account,'approved':allowed})
-        if allowed:self.scope.add(account)
+        """Approve extra access only when a demo grant and transfer evidence exist."""
+        has_grant = (
+            table == "transactions"
+            and type(account) is int
+            and account == 2088
+        )
+        allowed = False
+        if has_grant:
+            # Verify the worker's claim against the source database itself.
+            transfer_evidence = self.db.execute(
+                """
+                SELECT 1 FROM transactions
+                WHERE sender = ? AND recipient = ? AND amount_cents >= 100000
+                """,
+                (self.target, account),
+            ).fetchone()
+            allowed = transfer_evidence is not None
+
+        self.events.append({"table": table, "account": account, "approved": allowed})
+        if allowed:
+            self.scope.add(account)
         return allowed
 
-def digest(path): return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+def digest(path):
+    """Return a SHA-256 fingerprint to compare the source before and after a run."""
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
 
 def local_run(work, data, stage):
-    (work/'data.json').write_text(json.dumps(data))
-    # Local simulation is NOT an isolation boundary.
-    subprocess.run([sys.executable,str(ROOT/'worker.py'),str(work/'data.json'),str(stage)],check=True)
-    return json.loads((work/'result.json').read_text())
+    """Write approved input, run the trusted worker locally, and read its output."""
+    input_path = work / "data.json"
+    output_path = work / "result.json"
+    input_path.write_text(json.dumps(data))
+
+    # A subprocess runs separately but does not provide security isolation.
+    subprocess.run(
+        [sys.executable, str(ROOT / "worker.py"), str(input_path), str(stage)],
+        check=True,
+    )
+    return json.loads(output_path.read_text())
+
 
 class Cloud:
+    """Optional Archil backend; not live-tested. Its task disk is retained."""
+
     def __init__(self):
+        """Create a dedicated cloud disk shared by the two execution stages."""
         import archil
-        self.archil=archil
-        self.disk=archil.create_disk(name='microscope-'+uuid.uuid4().hex[:12]).disk
-        print('Created task disk:',self.disk.id, file=sys.stderr)
-    def run(self,work,data,stage):
+
+        self.archil = archil
+        disk_name = "microscope-" + uuid.uuid4().hex[:12]
+        self.disk = archil.create_disk(name=disk_name).disk
+        print("Created task disk:", self.disk.id, file=sys.stderr)
+
+    def run(self, work, data, stage):
+        """Upload input and code, execute remotely, and download the result."""
         from archil import SandboxNetwork, SandboxEgressPolicy
-        self.disk.put_object('data.json',json.dumps(data).encode())
-        self.disk.put_object('worker.py',(ROOT/'worker.py').read_bytes())
-        proc=self.disk.exec(f'python3 /mnt/archil/worker.py /mnt/archil/data.json {stage}',stream=True,base_image='python:3.13',vcpu_count=1,mem_size_mib=2048,network=SandboxNetwork(egress=SandboxEgressPolicy(default='deny',allow=[])))
-        result=proc.wait()
-        if result.exit_code!=0: raise RuntimeError(f'Cloud exec failed: {result.exit_code}')
-        return json.loads(self.disk.get_object('result.json'))
 
-def demo(dbpath,request,cloud=False):
-    before=digest(dbpath); p=plan(request); broker=Broker(dbpath,p['target']); timings={}; stages=[]
+        # `work` is unused here; the signature matches local_run().
+        self.disk.put_object("data.json", json.dumps(data).encode())
+        self.disk.put_object("worker.py", (ROOT / "worker.py").read_bytes())
+
+        # These fixed resources match the demo plan; sizing is not dynamic yet.
+        process = self.disk.exec(
+            f"python3 /mnt/archil/worker.py /mnt/archil/data.json {stage}",
+            stream=True,
+            base_image="python:3.13",
+            vcpu_count=1,
+            mem_size_mib=2048,
+            network=SandboxNetwork(
+                egress=SandboxEgressPolicy(default="deny", allow=[])
+            ),
+        )
+        execution_result = process.wait()
+        if execution_result.exit_code != 0:
+            raise RuntimeError(f"Cloud exec failed: {execution_result.exit_code}")
+
+        return json.loads(self.disk.get_object("result.json"))
+
+
+def demo(dbpath, request, cloud=False):
+    """Run two analysis stages, verify the results, and return a report dictionary."""
+    # Step 1: Parse the task and create the data gatekeeper.
+    source_digest_before = digest(dbpath)
+    task_plan = plan(request)
+    broker = Broker(dbpath, task_plan["target"])
+    timings = {}
+    stages = []
+
     try:
-        t=time.perf_counter(); backend=Cloud() if cloud else None; timings['backend_setup_s']=time.perf_counter()-t
-        with tempfile.TemporaryDirectory() as tmp:
-            work=Path(tmp); run=backend.run if backend else local_run
-            for stage in (1,2):
-                t=time.perf_counter(); data=broker.extract(); timings[f'extract_{stage}_s']=time.perf_counter()-t
-                t=time.perf_counter(); result=run(work,data,stage); timings[f'execute_{stage}_s']=time.perf_counter()-t
-                stages.append({'records':len(data['transactions']),'payload_bytes':len(json.dumps(data).encode()),'result':result})
-                if stage==1 and result['next_request']:
-                    broker.expand('transactions',result['next_request']['account'])
-            broker.expand('salaries',1); broker.expand('transactions',9999)
-            # Independent SQL aggregate over authorised scope, not worker output.
-            ref=broker.db.execute('SELECT COALESCE(SUM(amount_cents),0) FROM transactions WHERE sender=?',(p['target'],)).fetchone()[0]
-            total=broker.db.execute('SELECT COUNT(*) FROM transactions').fetchone()[0]
-            downstream=broker.db.execute('SELECT COALESCE(SUM(amount_cents),0) FROM transactions WHERE sender=2088 AND recipient<>?',(p['target'],)).fetchone()[0]
-        return {'mode':'archil' if cloud else 'local simulation','plan':p,'stages':stages,'policy_events':broker.events,'source_transaction_count':total,'baseline_outgoing_cents':ref,'baseline_match':stages[-1]['result']['outgoing_cents']==ref and stages[-1]['result']['downstream_outgoing_cents']==downstream, 'baseline_downstream_cents':downstream,'source_unchanged':before==digest(dbpath),'timings':timings,'retained_cloud_disk':backend.disk.id if backend else None}
-    finally: broker.close()
+        # Step 2: Choose local execution or the optional cloud backend.
+        started_at = time.perf_counter()
+        backend = Cloud() if cloud else None
+        timings["backend_setup_s"] = time.perf_counter() - started_at
 
-if __name__=='__main__':
-    ap=argparse.ArgumentParser(); ap.add_argument('--cloud',action='store_true'); ap.add_argument('--rows',type=int,default=100000); ap.add_argument('--request',default='investigate customer 1024'); ap.add_argument('--out',default='report.json'); a=ap.parse_args()
-    if a.cloud and not os.environ.get('ARCHIL_API_KEY'): ap.error('Set ARCHIL_API_KEY locally first')
-    with tempfile.TemporaryDirectory() as tmp:
-        db=Path(tmp)/'mother.db'; seed(db,a.rows); result=demo(db,a.request,a.cloud)
-    Path(a.out).write_text(json.dumps(result,indent=2)); print(json.dumps(result,indent=2))
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            work = Path(temporary_directory)
+            run_worker = backend.run if backend else local_run
+
+            # Step 3: Run exactly two rounds, with an expansion request in between.
+            for stage in (1, 2):
+                started_at = time.perf_counter()
+                data = broker.extract()
+                timings[f"extract_{stage}_s"] = time.perf_counter() - started_at
+
+                started_at = time.perf_counter()
+                result = run_worker(work, data, stage)
+                timings[f"execute_{stage}_s"] = time.perf_counter() - started_at
+
+                stages.append({
+                    "records": len(data["transactions"]),
+                    "payload_bytes": len(json.dumps(data).encode()),
+                    "result": result,
+                })
+
+                if stage == 1 and result["next_request"]:
+                    requested_account = result["next_request"]["account"]
+                    broker.expand("transactions", requested_account)
+
+            # Step 4: Demonstrate that unrelated data requests are denied.
+            broker.expand("salaries", 1)
+            broker.expand("transactions", 9999)
+
+            # Step 5: Calculate independent SQL totals to verify the worker.
+            baseline_outgoing = broker.db.execute(
+                """
+                SELECT COALESCE(SUM(amount_cents), 0)
+                FROM transactions WHERE sender = ?
+                """,
+                (task_plan["target"],),
+            ).fetchone()[0]
+            source_transaction_count = broker.db.execute(
+                "SELECT COUNT(*) FROM transactions"
+            ).fetchone()[0]
+            baseline_downstream = broker.db.execute(
+                """
+                SELECT COALESCE(SUM(amount_cents), 0)
+                FROM transactions WHERE sender = 2088 AND recipient <> ?
+                """,
+                (task_plan["target"],),
+            ).fetchone()[0]
+
+        # Step 6: Assemble the report and check that the source is unchanged.
+        final_result = stages[-1]["result"]
+        baseline_match = (
+            final_result["outgoing_cents"] == baseline_outgoing
+            and final_result["downstream_outgoing_cents"] == baseline_downstream
+        )
+        return {
+            "mode": "archil" if cloud else "local simulation",
+            "plan": task_plan,
+            "stages": stages,
+            "policy_events": broker.events,
+            "source_transaction_count": source_transaction_count,
+            "baseline_outgoing_cents": baseline_outgoing,
+            "baseline_match": baseline_match,
+            "baseline_downstream_cents": baseline_downstream,
+            "source_unchanged": source_digest_before == digest(dbpath),
+            "timings": timings,
+            "retained_cloud_disk": backend.disk.id if backend else None,
+        }
+    finally:
+        # Close the source connection even if execution fails.
+        broker.close()
+
+
+def main():
+    """Parse CLI options, create synthetic data, run the demo, and save JSON."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cloud", action="store_true", help="Run on Archil")
+    parser.add_argument(
+        "--rows", type=int, default=100000, help="Random transaction count"
+    )
+    parser.add_argument(
+        "--request", default="investigate customer 1024", help="Task request"
+    )
+    parser.add_argument("--out", default="report.json", help="Output report path")
+    args = parser.parse_args()
+
+    if args.cloud and not os.environ.get("ARCHIL_API_KEY"):
+        parser.error("Set ARCHIL_API_KEY locally first")
+
+    # The synthetic source is removed automatically when this block ends.
+    with tempfile.TemporaryDirectory() as temporary_directory:
+        database_path = Path(temporary_directory) / "mother.db"
+        seed(database_path, args.rows)
+        report = demo(database_path, args.request, args.cloud)
+
+    report_json = json.dumps(report, indent=2)
+    Path(args.out).write_text(report_json)
+    print(report_json)
+
+
+if __name__ == "__main__":
+    main()
