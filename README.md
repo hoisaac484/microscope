@@ -1,0 +1,173 @@
+# MicroScope
+
+**Just-in-time, least-privilege workspaces for AI agents.**
+
+Give agents the data and compute they need for a task, without giving them access to the entire source infrastructure.
+
+Archil Holiday Hackathon • Prototype v0.1 • Python 3.10+
+
+## 1. Problem and vision
+
+Enterprise agents often need to analyse a small subset of a large database, run Python or other tools, and retain progress across execution sessions. Direct database access can be controlled with existing permissions, but granting broad access or copying a whole database unnecessarily increases exposure. MicroScope proposes a task-scoped workspace broker: plan a task, validate its data permissions, materialise only approved records, provision disposable compute, and expand the workspace only when new evidence justifies it.
+
+The infrastructure product is domain-independent; synthetic banking investigations are the first demonstration. This is not a production AML or fraud detection system. A large transfer is a demo heuristic, not evidence of criminal activity.
+
+## 2. Current status versus planned scope
+
+| Capability | Status |
+|---|---|
+| Synthetic relational source database | Implemented: SQLite |
+| Request planner | Implemented: bounded deterministic parser for a single task type |
+| Policy-controlled row and column selection | Implemented: demo-specific grants, parameterised SQL |
+| Adaptive expansion | Implemented: one evidence-driven follow-up |
+| Local worker and baseline check | Implemented and tested; not a security sandbox |
+| Archil disk + fresh serverless microVM per stage | Adapter written from official SDK examples; **not live-tested** |
+| LLM structured planning and general data discovery | Planned |
+| Dynamic compute sizing and retries | Planned; current adapter uses fixed 1 vCPU/2 GiB |
+| Production-grade network/identity isolation | Planned validation; cloud adapter requests deny-by-default egress |
+| Persistent sandbox replacement, MCP server, dashboard | Planned |
+| PostgreSQL adapter | Planned; SQLite chosen for a zero-dependency first version |
+
+## 3. Architecture
+
+```mermaid
+flowchart TD
+    U[User request] --> P[Task planner]
+    P --> V[Deterministic policy engine]
+    V --> B[Read-only data broker]
+    M[(Mother database)] --> B
+    B --> D[(Dedicated task disk)]
+    D --> W[Fresh Archil microVM: task worker]
+    W --> R[Result and evidence]
+    R --> Q{Additional data needed?}
+    Q -->|Yes: scoped request| V
+    Q -->|No| F[Verify result, report, release compute]
+```
+
+The controller is trusted and owns the database connection and Archil key. The worker receives only the exported task dataset and worker code. Never mount the source database or pass its credentials or the Archil management key into an untrusted task VM. A disk branch of the full source is not a privacy-preserving subset; create a genuinely separate disk. The controller, not the model, enforces authorisation.
+
+## 4. Quick start — local, no keys required
+
+```bash
+python -m unittest discover -s tests -v
+python microscope.py --rows 100000 --out report.json
+```
+
+The CLI creates a temporary seeded database, opens it read-only for the investigation, materialises a JSON subset, executes the worker twice, compares results with independent SQL aggregates and checks the source-file digest. Temporary local files are removed after execution. `example-report.json` is a real local run included with the repository; timings vary by host. No production records or external services are used locally.
+
+### Live Archil smoke test — opt in
+
+```bash
+python -m venv .venv
+source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements-cloud.txt
+export ARCHIL_REGION=aws-us-east-1
+read -r -s -p 'Archil API key: ' ARCHIL_API_KEY; echo
+export ARCHIL_API_KEY
+python microscope.py --cloud --rows 100000 --out cloud-report.json
+unset ARCHIL_API_KEY
+```
+
+Use a compute-enabled account with an appropriate plan and sufficient credits. This command may incur charges. The adapter uses `create_disk`, `put_object`, `disk.exec` with Python 3.13 image, a requested 1 vCPU/2 GiB configuration and deny-by-default egress, then `get_object`. Each exec runs a fresh microVM; the dedicated disk persists between stages. Network policy requires a supported paid plan. Do not silently fall back to unrestricted egress if it fails. Serverless calls at smaller-than-default sizes are still billed as at least one call. First-run image preparation can add latency. The cloud disk is intentionally retained for inspection; its ID is printed on creation (including before any subsequent failure). Delete **only that demo disk** in the Archil console after collecting evidence. Automatic cleanup and persistent sandbox mode are follow-up work. Never commit credentials or publish sensitive disk IDs.
+
+The cloud adapter is documentation-based, not verified against a live account or installed SDK in this environment. First check SDK compatibility, disk creation, upload, execution, exit status, readback and cleanup. Official references: [Python SDK](https://docs.archil.com/sdks/python), [serverless execution](https://docs.archil.com/compute/serverless-execution), [persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction), [pricing](https://archil.com/pricing).
+
+## 5. Demo story
+
+1. Investigate customer 1024 in a source database containing 100,002 transactions and a separate salary table.
+2. The planner proposes a small environment. The broker grants account 1024 and projects only transaction ID, sender, recipient and amount (integer cents).
+3. Worker identifies a high-value outgoing transfer to account 2088 and asks for its records.
+4. Policy permits 2088 because the demo principal has an explicit grant and the broker independently confirms the transfer. Requests for salary data and unrelated account 9999 are denied.
+5. A second execution consumes the expanded subset, calculates the target and downstream totals, and returns evidence.
+6. Compare against independent source SQL, confirm the source digest is unchanged, release compute, and inspect or delete the task disk.
+
+The local test simulates the handoff; it does not prove OS/network security. A transfer record includes a counterparty ID under this demo policy; this is not a claim that all counterparty fields are authorised. The seeded source is static during the run, and the broker maintains a consistent read transaction.
+
+## 6. Development plan
+
+### P0 — Working end-to-end proof
+
+- [x] Synthetic source and deterministic baseline
+- [x] Scoped extraction and policy denial tests
+- [x] Evidence-based expansion and local report
+- [ ] Validate actual Archil SDK and execute two fresh microVM calls
+- [ ] Verify disk contents, network restrictions, no source credentials and cleanup
+- [ ] Record real cloud evidence (redact identifiers)
+
+### P1 — Agentic orchestration
+
+- [ ] Add an optional LLM planner returning validated JSON: task type, entity IDs, field set, time window, tool profile, justification
+- [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
+- [ ] Replace demo-specific grant with an authenticated principal and explicit task policy
+- [ ] Allow bounded additional-data requests, with broker-side evidence checks and cumulative data budget
+- [ ] Add at least one other workload (reconciliation or loan analysis) to demonstrate differing scopes
+- [ ] Add a simple dashboard with actual data footprint, plan, policy decisions, execution timings and result comparison
+
+### P2 — Infrastructure differentiators
+
+- [ ] Add dedicated sandbox backend for long-running work; persist explicit progress before replacing compute
+- [ ] Benchmark small/medium/large configurations; choose smallest successful profile under latency and budget limits
+- [ ] Add timeouts, idempotency, cleanup on failure, resource inventory, retention TTL
+- [ ] Expose MCP tools: create_workspace, request_data, request_compute, execute (bounded), inspect_workspace, close_workspace
+- [ ] Add read-only input mount and separate output disk, independent evaluator and signed/hashed export manifest
+
+### Later / non-goals for hackathon
+
+Automatic decomposition of arbitrary running VMs, general microservice discovery, production database write-back, arbitrary generated SQL or shell execution, regulated-data compliance certification and live VM forking are out of scope. Avoid adding these just to demonstrate more Archil features.
+
+## 7. Security and correctness requirements
+
+| Risk | Required mitigation / verification |
+|---|---|
+| LLM proposes excessive access | Validate a strict schema, authorised entity scope, fields, time window and budget outside the LLM |
+| SQL injection | Parameterised values and allowlisted query templates; no raw model-generated SQL |
+| Incomplete relational subset | Preserve required keys and dependencies; compare against authorised reference results |
+| Source mutations | Read-only broker account and independent audit logs; never expose source credentials to task code |
+| Data exfiltration | Deny egress by default, verify network policy, restrict returned artifacts and do not send sensitive data to external models |
+| Scope expansion abuse | Evidence validation, explicit entitlements, maximum hops/rows, user approval when required |
+| Worker fabricates result | Independent trusted evaluator; don't trust worker self-reported security metrics |
+| Cross-task leakage | Unique disk per task, tenant-scoped permissions, cleanup and retention policy |
+| Inconsistent snapshots | Consistent read transaction or versioned source export |
+| Resource leakage | Track IDs on creation, enforce deadlines, delete compute and expire disks |
+
+A local subprocess is **not** a sandbox. The present implementation only executes fixed trusted worker code; it must not be used to run arbitrary AI-generated code on the host. Cloud security is not proven by a denied request alone. Test negative access from within the VM, inspect mounts and environment, and confirm egress blocking using controlled synthetic endpoints. Do not claim production-ready security from this prototype.
+
+## 8. Benchmark protocol
+
+Use the same seeded dataset, task, worker and region for each comparison. Compare against (A) full authorised demo database exported to a worker, (B) relevant-table export, (C) scoped row/column export, and (D) direct authorised SQL for operations that SQL can solve. Full copying is an illustrative baseline, not the only realistic alternative. Also compare a conventional containerised scoped workspace if time permits.
+
+Measure separately: planning, extraction, bytes uploaded, disk creation, VM startup/queue time (when exposed), compute runtime, download and total elapsed time. Run 10 repetitions if possible, preferably 30+, distinguish cold/warm image runs, report median, sample size, p95 (unstable for small samples), errors and costs. Measure actual billed units, storage, LLM and transfer separately; do not infer cost advantage from smaller allocated RAM alone. Measure task correctness across multiple cases and deny/allow outcomes. Row reduction is not physical storage savings or proof of zero leakage.
+
+Acceptance targets (not achieved cloud benchmarks): matching independent results; no unauthorised records in exported datasets; no production writes; approved evidence expansion only; all created compute accounted for; reproducible cloud run. Record raw measurements and version details. Publish failed cases too.
+
+## 9. Competitive differentiation
+
+| Project | Focus | MicroScope difference |
+|---|---|---|
+| Interleave | Concurrency debugging via VM forks | Data-scoped task environments |
+| CtrlZ | Safe database changes and undo | Avoid granting the full database in the first place |
+| VeriFork | Verified code optimisation and anti-cheat | Adaptive task data access with independent policy |
+| AgentHub OS | Fixed two-stage agent pipeline and shared storage | Separate per-task disk, dynamically approved scope |
+| Research Notebook | Persistent research memory | Task-specific data access rather than shared global memory |
+
+These comparisons are based on public repository READMEs, not independent competitor audits. Existing database permissions, data subsetting tools, cloud sandboxes and test-data management products also address parts of this problem. The proposed distinction is combining task understanding, constrained adaptive data access, disposable compute and independent evidence. No claim of industry-first novelty or measured superiority.
+
+## 10. Submission plan
+
+- Verify current [hackathon rules and deadline](https://archil.com/holiday-hackathon).
+- Publish new project repository and dependency/setup instructions.
+- Record a short demo: large source → small disk → real Archil execution → approved expansion → denied access → independent result verification → cleanup.
+- Include a zero-key local reproduction and clearly labelled actual cloud report.
+- Publish required demo and submission post according to the official rules. Do not invent benchmarks or claim unimplemented features.
+
+## 11. Repository structure
+
+```text
+README.md                 Full plan and setup
+microscope.py             Controller, seed data, planner, broker, cloud adapter
+worker.py                 Bounded investigation worker
+requirements-cloud.txt    Optional SDK dependency
+tests/test_core.py        Local regression tests
+example-report.json       Actual local execution evidence
+.gitignore                Excludes local credentials and transient artifacts
+```
