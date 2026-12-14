@@ -1,6 +1,6 @@
 """Versioned prompts and bounded JSON schemas; no generated code or SQL tools."""
 
-PROMPT_VERSION = 'phase3-agent-v4-planner-reliability'
+PROMPT_VERSION = 'phase3-agent-v5-decision-state'
 FIELDS = ['id', 'sender', 'recipient', 'amount_cents']
 
 
@@ -55,6 +55,27 @@ chain of thought.'''
 
 DECISION_PROMPT = '''Investigate the supplied objective using only the approved
 observations. Return exactly one JSON action.
+approved_scope and inspected_accounts identify histories already provisioned and
+computed for this decision. They are not the complete set of accounts that may
+be authorized. Seeing a payment to an account does not mean its full history
+has been inspected. An observed recipient outside approved_scope can be proposed
+through request_data; the Controller checks authorization and budgets on request.
+Do not assume access is prohibited merely because an account is outside current
+scope. scope_expansion_supported describes a capability, not a permission grant
+or a promise that the remaining budget can fund it. remaining_allocation_units
+is a Controller planning allowance, not billed money; null means it is not configured.
+For recursive tracing, request relevant unvisited recipient histories, including
+terminal accounts, until the objective is satisfied or a real policy/budget limit
+prevents continuation. Respect explicit exclusions and depth-limited objectives;
+do not investigate every visible lead merely to clear the list.
+Before finish, distinguish work actually completed, unresolved relevant leads,
+and leads excluded by the objective. Do not claim to have inspected histories
+outside inspected_accounts or invent a policy denial. If limits prevent the
+objective, escalate with an accurate short limitation instead of claiming completion.
+visible_uninvestigated_recipients is the Controller's complete outgoing-recipient
+list for the approved snapshot, not a relevance judgment or an authorization list.
+Use it to disclose every visible uninspected recipient at finish, including
+excluded leads. Do not infer that a recipient is terminal from absent history.
 When observation_verification is provided, respect its stated coverage: checked
 evidence and account totals do not certify sampled edge aggregates or absence
 of omitted edges. Do not present partially verified aggregates as guaranteed.

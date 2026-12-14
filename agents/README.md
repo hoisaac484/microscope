@@ -8,7 +8,7 @@ is required. [Real-model local/cloud validation](../benchmarks/results/phase3/AG
 passed with `gpt-5.4-mini` on the repeated-small fixture. Both LLM runs expanded
 to 2088 and then finished; neither requested 3000 history. Offline mocks exercise
 control behavior, and this single live fixture does not establish general model quality.
-The latest 129-test suite passed locally, including a real helper round-trip against a
+The latest 138-test suite passed locally, including a real helper round-trip against a
 loopback HTTP mock server. That test needs permission to bind a loopback socket;
 it does not contact an external provider or consume credits.
 
@@ -92,9 +92,11 @@ rule-based output as model success.
    mode before any model sees it. Strict mode repeats the summary; targeted mode
    checks schema, referenced evidence, and independent SQL account totals while
    disclosing unverified aggregate/omission coverage. `DecisionProvider.decide`
-   receives the objective,
-   target, approved scope/depths, remaining rounds/accounts, allowed action names,
-   and those observations.
+   receives the objective, target, approved scope/depths, allowed action names,
+   and those observations. The Controller also supplies inspected accounts,
+   visible uninvestigated outgoing recipients, remaining rounds/accounts/allocation
+   units, and flags explaining that expansion is supported but checked on request.
+   These fields are recorded under `stages[].decision_state`; grants are not exposed.
 7. `DeterministicProvider` follows the original first high-value outgoing transfer.
    `LLMDecisionProvider` asks the model to choose `request_data`, `finish`, or
    `escalate` using the same context and action protocol. It does not override the
@@ -139,7 +141,7 @@ understood every natural-language objective.
 
 ## Bounds and reporting
 
-The current prompt version is `phase3-agent-v4-planner-reliability`. Every `finish`
+The current prompt version is `phase3-agent-v5-decision-state`. Every `finish`
 includes `reason`, `unresolved_leads`, and `findings`. Reasons are short operational
 statements, not hidden reasoning or a verified justification. Providers disclose
 unvisited outgoing counterparties even when they fall below a strategy threshold
@@ -172,6 +174,21 @@ synthetic fixture evaluator reports its narrower account-history coverage rubric
 with `disclosure_complete: false`: the run stopped with correct totals but omitted
 visible leads. Honest disclosure does not require requesting every account, and
 neither an empty lead list nor accurate arithmetic proves a complete investigation.
+
+`controller_disclosure` provides a separately named, snapshot-derived list of
+inspected accounts and visible uninvestigated recipients for every finish action,
+including a finish whose fabricated leads are subsequently rejected. The original
+agent disclosure is never replaced: it remains in the action and, for valid leads,
+`finish.unresolved_leads`. The Controller list is not a judgment of relevance or
+sufficient investigation. Non-finish stops leave it null; the latest verified
+`stages[].decision_state` can still be displayed. A failed worker or failed
+observation verification does not receive an inspected-state record.
+
+The v5 decision prompt distinguishes current history access from permission to
+request expansion, and disallows claiming a history was inspected just because
+an incoming payment was seen. It respects explicit exclusions and limited-depth
+tasks instead of requiring every visible lead to be investigated. No authorization,
+budget, or finish rejection checks were relaxed. The planner is unchanged from v4.
 
 Planning, computation, and decisions consume the same 120-second default workspace
 runtime. A planning call precedes data export and consumes no execution round.
@@ -213,6 +230,13 @@ planning failures remain preserved. The [planner reliability follow-up](../bench
 passed a 13-case planner gate and accepted all seven plans in a new evaluation.
 Two decision-stage coverage failures remain, including one omitted lead; these
 results do not establish general investigation readiness.
+
+The [final decision regression](../benchmarks/results/phase3/DECISION_RELIABILITY_20261215.md)
+adds Controller-derived state and explicit independent disclosure. All eight LLM
+finishes disclosed visible leads, but only three of seven unrestricted objectives
+met the fixture coverage rubric. This includes two new exploratory cases; neither
+completed fully. Phase 3 is feature-frozen with the remaining premature stopping
+and inaccurate completion explanations recorded, without further prompt tuning.
 
 Historical Phase 3.1/3.2 cloud evidence is tied to commit `95caf18` and does not
 validate this new computation/provider path. The separate linked real LLM run

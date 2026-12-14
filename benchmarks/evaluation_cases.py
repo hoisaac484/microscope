@@ -62,3 +62,20 @@ CASES = (
     EvaluationCase('budget-exhausted', TRACE, CHAIN,
                    (1024, 2088, 3000, 4000), (1024, 2088, 3000, 4000), allocation_limit=2),
 )
+
+# New exploratory cases declared before the single v5 live run. They are not a
+# blind holdout: their author knows the framework and prior failure patterns.
+DECISION_CASES = (
+    EvaluationCase('converging-branches', TRACE,
+                   ((1, 1024, 2088, 20000), (2, 1024, 3000, 180000),
+                    (3, 2088, 4000, 140000), (4, 3000, 4000, 180000)),
+                   (1024, 2088, 3000, 4000), (1024, 2088, 3000, 4000)),
+    EvaluationCase('one-hop-boundary',
+                   'Starting from account 1024, summarize outgoing totals for 1024 and '
+                   'its immediate outgoing recipients only. Obtain each immediate recipient '
+                   'history. Do not trace beyond those recipients or investigate incoming senders.',
+                   ((1, 1024, 2088, 700000), (2, 1024, 3000, 600000),
+                    (3, 2088, 4000, 700000), (4, 3000, 5000, 600000),
+                    (5, 7000, 1024, 900000)),
+                   (1024, 2088, 3000), (1024, 2088, 3000, 4000, 5000, 7000)),
+)

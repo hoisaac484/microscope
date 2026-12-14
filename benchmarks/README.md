@@ -187,3 +187,18 @@ comparison. The LLM still stopped early on two unrestricted objectives and omitt
 one lead. Both old and new outcomes remain available; no cloud experiments were
 rerun. See [the protocol](EVALUATION.md#phase-361-planner-reliability-follow-up)
 for schema changes and safe rejected-plan diagnostics.
+
+## Phase 3.6.2 final decision regression and feature freeze
+
+```bash
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.evaluate_strategies --include-llm --decision-regression
+```
+
+This adds two predeclared exploratory cases to the seven known regression cases.
+The [feature-freeze evidence](results/phase3/DECISION_RELIABILITY_20261215.md)
+records 138 passing offline tests and 27 live/local samples. Eight LLM finishes
+had correct totals and complete lead disclosure, but premature stopping persisted
+on four unrestricted objectives. Known cases are regression validation; the two
+new cases are not blind holdouts. No post-run prompt tuning, planner-gate rerun,
+or cloud experiments were performed. See the [protocol](EVALUATION.md#phase-362-final-decision-regression-before-feature-freeze)
+for operational-state and Controller-disclosure semantics.

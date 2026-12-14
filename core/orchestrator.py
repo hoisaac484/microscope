@@ -4,6 +4,7 @@ import hashlib
 import json
 import sqlite3
 import time
+from copy import deepcopy
 from pathlib import Path
 
 from infrastructure.local_backend import BackendError, BackendTimeout, LocalBackend, MAX_RESULT_BYTES
@@ -11,6 +12,28 @@ from .broker import ScopedBroker
 from .budget import BudgetExceeded, BudgetManager
 from .policy import InvalidAction, PermissionPolicy, PolicyDenied, validate_action
 from .verification import MODES, verify_observation
+
+
+def visible_uninvestigated_recipients(data):
+    """Derive known outgoing recipients only from the approved source snapshot."""
+    scope = set(data['scope'])
+    return sorted({row['recipient'] for row in data['transactions']
+                   if row['sender'] in scope and row['recipient'] not in scope})
+
+
+def decision_state(data, budget, resource_planner):
+    """Expose executed scope and remaining allowances without publishing grants."""
+    return {
+        'inspected_accounts': sorted(data['scope']),
+        'visible_uninvestigated_recipients': visible_uninvestigated_recipients(data),
+        'remaining_rounds': budget.limits.max_rounds - budget.rounds_used,
+        'remaining_accounts': budget.limits.max_accounts - len(data['scope']),
+        'remaining_allocation_units': (
+            resource_planner.limits.max_allocation_units - resource_planner.allocation_units_used
+            if resource_planner is not None else None),
+        'scope_expansion_supported': True,
+        'authorization_checked_on_request': True,
+    }
 
 
 def parse_action(output):
@@ -58,6 +81,7 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
               'baseline_match': None,
               'numerical_verified': None, 'disclosure_complete': None,
               'investigation_complete': None, 'unreported_visible_leads': None,
+              'controller_disclosure': None,
               'verification_mode': verification if provider is not None else 'legacy_actions',
               'agent': provider.name if provider is not None else 'legacy_deterministic'}
     current_stage = None
@@ -111,11 +135,12 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
                 finally:
                     current_stage['verification']['elapsed_seconds'] = time.perf_counter() - started_verification
                 budget.check_runtime()
+                state = decision_state(data, budget, resource_planner)
+                current_stage['decision_state'] = deepcopy(state)
                 context = {
                     'objective': objective, 'target': target,
                     'approved_scope': sorted(broker.scope), 'depths': data['depths'],
-                    'remaining_rounds': budget.limits.max_rounds - budget.rounds_used,
-                    'remaining_accounts': budget.limits.max_accounts - len(broker.scope),
+                    **state,
                     'available_tools': ['request_data', 'finish', 'escalate'],
                     'observation': observation,
                 }
@@ -130,8 +155,13 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
                 action = parse_action(json.dumps(proposed_action).encode())
             current_stage.update(status='completed', action=action)
             if action['action'] == 'finish':
-                visible_leads = {row['recipient'] for row in data['transactions']
-                                 if row['sender'] in broker.scope and row['recipient'] not in broker.scope}
+                visible_leads = set(visible_uninvestigated_recipients(data))
+                report['controller_disclosure'] = {
+                    'source': 'approved_snapshot',
+                    'inspected_accounts': sorted(broker.scope),
+                    'visible_uninvestigated_recipients': sorted(visible_leads),
+                    'objective_relevance_evaluated': False,
+                }
                 reported_leads = set(action['unresolved_leads'])
                 unreported_leads = sorted(visible_leads - reported_leads)
                 report['unreported_visible_leads'] = unreported_leads

@@ -166,3 +166,50 @@ Both prompt and schema changed together. Improvements do not retrospectively
 identify the exact cause of the six historical failures, whose rejected bodies
 were not captured. One new run per case remains exploratory, without automatic
 retries or deterministic fallback.
+
+## Phase 3.6.2: final decision regression before feature freeze
+
+This is one decision-prompt iteration informed by earlier failures, followed by
+one live evaluation run. No prompt tuning or repeat attempts will follow the run
+to seek a perfect score. The planner prompt, schema, and validation are unchanged;
+the 13-case planner gate and all cloud experiments are not rerun.
+
+```bash
+.venv/bin/python -m benchmarks.run_offline_tests
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.evaluate_strategies --include-llm --decision-regression
+```
+
+The shared prompt version becomes `phase3-agent-v5-decision-state`. The decision
+prompt distinguishes histories already provisioned from potential expansion
+requests, respects exclusions and stopping depth, and requires accurate finish
+disclosure. Controller-derived state supplies inspected accounts, visible
+uninvestigated outgoing recipients, and remaining round/account/allocation
+allowances after charging the current execution. Full grants and source account
+catalogs are not passed to the model. An expansion capability is not a permission
+grant or a guarantee that remaining resources suffice.
+
+Every verified decision records `stages[].decision_state`. For finish actions,
+`controller_disclosure` independently records the snapshot's inspected accounts
+and complete visible uninvestigated recipient list. Original agent claims remain
+in `finish.unresolved_leads` and the action. Omissions remain recorded, fabricated
+leads remain rejected, and relevant accounts are not inferred automatically.
+The Controller does not force inspection of every visible lead. Non-finish stops
+leave `controller_disclosure` null; the latest verified stage state remains
+available. This bounded list scan does not recompute the worker's financial sums
+or strengthen all targeted-verification guarantees.
+
+Seven prior cases are labeled `known_regression`. Two new cases, declared before
+the live run, are labeled `new_exploratory`:
+
+| Case | Objective | Required histories | Main distinction |
+|---|---|---|---|
+| converging-branches | Recursively trace all outgoing payments | 1024, 2088, 3000, 4000 | Two branches merge at 4000; 2088 starts below the payment threshold; do not request a history twice |
+| one-hop-boundary | Inspect 1024 and its immediate outgoing recipients only | 1024, 2088, 3000 | Exclude further recipients 4000/5000 and incoming sender 7000, while disclosing known outgoing leads |
+
+The new cases are not blind holdouts: their author knows the system and prior
+failures. The nine-case run includes both local deterministic baselines and nine
+real LLM investigations, with identical case inputs, budgets, and verification.
+The old seven fixtures are unchanged. Results of known regression cases must not
+be described as independent out-of-sample evaluation. Resource units and token
+usage remain separate from actual billing. All outcomes will be retained at the
+feature-freeze checkpoint, including any reasoning failures or safe escalations.

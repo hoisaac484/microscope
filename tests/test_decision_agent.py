@@ -230,7 +230,10 @@ class TestDecisionAgent(unittest.TestCase):
             result, client, backend = self.run_llm([finish], scenario='simple')
         context = client.contexts[1]
         self.assertEqual(set(context), {'objective', 'target', 'approved_scope', 'depths',
-                                       'remaining_rounds', 'remaining_accounts', 'available_tools', 'observation'})
+                                       'remaining_rounds', 'remaining_accounts', 'available_tools', 'observation',
+                                       'inspected_accounts', 'visible_uninvestigated_recipients',
+                                       'remaining_allocation_units', 'scope_expansion_supported',
+                                       'authorization_checked_on_request'})
         serialized = json.dumps(context)
         for private in ('private-archil', 'private-llm', 'salaries', 'salary_cents', 'SELECT', 'transactions":'):
             self.assertNotIn(private, serialized)

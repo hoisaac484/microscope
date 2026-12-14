@@ -42,7 +42,7 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | LLM decisions | Controller-side provider with strict actions and approved summaries; verified with gpt-5.4-mini on a synthetic fixture |
 | General data discovery | Planned; catalog remains limited to transactions |
 | Dynamic compute sizing | Conservative planner implemented; two live adaptive smoke cases passed; live resizing and actual CPU/RAM unmeasured |
-| Comparative evaluation | Planner repair: 7/7 LLM plans accepted; 3/5 unrestricted objectives complete, with early-stop/disclosure limitations retained |
+| Comparative evaluation | Final 27-sample regression recorded; all nine LLM plans accepted, but premature stopping remains; Phase 3 feature-frozen |
 | Automatic retries | Not implemented |
 | Network/data isolation probes | Matched HTTPS controls and bounded data, credential, and workspace-path checks passed; not a production security audit |
 | Persistent sandbox replacement, MCP server, dashboard | Planned |
@@ -55,6 +55,11 @@ passed 129 offline tests and a 13-case planner gate. In the new comparison all
 seven LLM plans were accepted. The LLM avoided unnecessary branches, but stopped
 early on two objectives and omitted one visible lead. The aggregate rule achieved
 stronger coverage on those cases while inspecting unnecessary account histories.
+The [final Phase 3.6.2 iteration](benchmarks/results/phase3/DECISION_RELIABILITY_20261215.md)
+passed 138 offline tests and added explicit decision state plus independent
+Controller disclosure. All eight LLM finishes disclosed known leads correctly,
+but only three of seven unrestricted objectives (including two new cases) met
+the coverage rubric. Phase 3 is now feature-frozen with these limitations recorded.
 [Reproduction and evaluation definitions](benchmarks/EVALUATION.md) distinguish
 numerical correctness, disclosure, objective coverage, and safe enforcement.
 
@@ -248,12 +253,14 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 - [x] 3.3: optional structured LLM task planner for one target and the supported transaction catalog
 - [x] 3.4: interchangeable deterministic/LLM controller-side decision providers; strategy separated from permission policy
 - [x] Validate real-model local and Archil executions with gpt-5.4-mini; record actual scope and cleanup
-- [x] 3.5: conservative adaptive resource planner, allowlisted profiles, ceilings, and backend integration (local/offline verified)
-- [ ] Validate live adaptive provisioning and calibrate sizing; run Phase 3.6 comparative evaluation
+- [x] 3.5: conservative adaptive resource planner, allowlisted profiles, ceilings, and live small-profile integration
+- [x] 3.6: exploratory comparative evaluation, including preserved negative outcomes
+- [x] 3.6.1: planner schema/prompt repair and supported/unsupported validation
+- [x] 3.6.2: final decision-state/disclosure regression and two new exploratory cases; feature freeze
 - [ ] Evaluate investigation completeness and comparative model quality across broader scenarios
 - [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
 - [ ] Replace demo-specific grant with an authenticated principal and explicit task policy
-- [ ] Allow bounded additional-data requests, with broker-side evidence checks and cumulative data budget
+- [x] Allow bounded additional-data requests, with broker-side evidence checks and cumulative data budget
 - [ ] Add at least one other workload (reconciliation or loan analysis) to demonstrate differing scopes
 - [ ] Add a simple dashboard with actual data footprint, plan, policy decisions, execution timings and result comparison
 
@@ -373,6 +380,7 @@ tests/
     test_verification.py       Verification coverage, attack cases, and mode separation
     test_resource_planner.py   Resource selection, ceilings, and pre-export enforcement
     test_evaluation.py         Coverage oracle, export audit, and comparison checks
+    test_decision_state.py     Inspected scope, remaining allowances, and independent disclosure
 .env.example                  Credential-free settings template
 .gitignore                    Sensitive/generated file exclusions
 requirements-cloud.txt        Pinned optional SDK

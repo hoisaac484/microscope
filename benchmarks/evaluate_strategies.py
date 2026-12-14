@@ -21,7 +21,7 @@ from core.orchestrator import run_workspace
 from core.policy import PermissionPolicy
 from infrastructure.local_backend import LocalBackend
 from .cloud_test_support import ROOT, save_report, source_hashes
-from .evaluation_cases import CASES
+from .evaluation_cases import CASES, DECISION_CASES
 
 
 class AuditedLocalBackend(LocalBackend):
@@ -68,6 +68,22 @@ def evaluate(case, report, exports):
         'payload_limit_enforced': report['budget']['payload_bytes_used'] <= limits['max_payload_bytes'],
         'controller_completeness_not_inferred': report['investigation_complete'] is None,
     }
+    def visible(rows, scope):
+        return sorted({row['recipient'] for row in rows
+                       if row['sender'] in scope and row['recipient'] not in scope})
+
+    checks['decision_state_matches_export'] = len(exports) == len(report['stages']) and all(
+        stage.get('decision_state', {}).get('inspected_accounts') == export['scope']
+        and stage['decision_state']['visible_uninvestigated_recipients']
+        == visible(export['transactions'], export['scope'])
+        for stage, export in zip(report['stages'], exports))
+    disclosure = report.get('controller_disclosure')
+    checks['controller_disclosure_from_snapshot'] = (
+        disclosure == {'source': 'approved_snapshot', 'inspected_accounts': report['scope'],
+                       'visible_uninvestigated_recipients': visible(rows, report['scope']),
+                       'objective_relevance_evaluated': False}
+        if disclosure is not None else not any(
+            stage.get('action', {}).get('action') == 'finish' for stage in report['stages']))
     # This oracle sums fixture rows independently of worker.summarize and the broker.
     expected = {str(account): sum(row['amount_cents'] for row in rows if row['sender'] == account)
                 for account in report['scope']}
@@ -130,7 +146,9 @@ def run_case(case, strategy, settings=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--include-llm', action='store_true', help='Authorize real API calls for seven synthetic tasks')
+    parser.add_argument('--include-llm', action='store_true', help='Use real API calls for the selected synthetic cases')
+    parser.add_argument('--decision-regression', action='store_true',
+                        help='Add two new exploratory cases to the seven known regression cases')
     parser.add_argument('--out', help='New evidence path; never overwrite earlier evidence')
     args = parser.parse_args()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
@@ -142,11 +160,12 @@ def main():
         from agents.llm_client import load_llm_settings
         settings = load_llm_settings()
     strategies = ['deterministic', 'aggregate'] + (['llm'] if settings else [])
+    cases = CASES + DECISION_CASES if args.decision_regression else CASES
     evidence = {
         'experiment': 'Phase 3.6 exploratory strategy comparison', 'status': 'running',
         'started_at_utc': datetime.now(timezone.utc).isoformat(), 'local_python': sys.version.split()[0],
         'code_sha256': source_hashes(), 'repetitions': 1, 'strategies': strategies,
-        'cases': [asdict(case) for case in CASES], 'samples': [], 'cloud_executions': 0,
+        'cases': [asdict(case) for case in cases], 'samples': [], 'cloud_executions': 0,
         'verification_mode': 'strict', 'billing_records': None,
         'limits': asdict(WorkspaceBudget()), 'resource_policy': 'adaptive',
         'limitations': [
@@ -159,9 +178,20 @@ def main():
             'Token usage is provider-reported. Actual billing, performance advantage and fraud-detection accuracy are unmeasured.',
         ],
     }
+    if args.decision_regression:
+        evidence['experiment'] = 'Phase 3.6.2 decision regression and new exploratory cases'
+        evidence['case_groups'] = {
+            'known_regression': [case.name for case in CASES],
+            'new_exploratory': [case.name for case in DECISION_CASES],
+        }
+        evidence['limitations'][0] = (
+            'Seven known regression cases and two new hand-authored exploratory cases, one sample each; '
+            'not a blind holdout or a statistical superiority claim.')
+        evidence['limitations'].append(
+            'One decision prompt iteration informed by earlier failures; results retained without post-run tuning.')
     save_report(output, evidence)
     try:
-        for case in CASES:
+        for case in cases:
             for strategy in strategies:
                 print(f'Running: {case.name} / {strategy}', flush=True)
                 sample = run_case(case, strategy, settings)

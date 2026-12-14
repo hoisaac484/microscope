@@ -10,13 +10,35 @@ from unittest.mock import patch
 from agents.aggregate import AggregatePaymentProvider
 from agents.deterministic import DeterministicProvider
 from benchmarks.evaluate_strategies import evaluate, run_case
-from benchmarks.evaluation_cases import CASES
+from benchmarks.evaluation_cases import CASES, DECISION_CASES
 from benchmarks.validate_resources import check_sample
 from core.policy import validate_action
 from worker import summarize
 
 
 class TestEvaluation(unittest.TestCase):
+    def test_new_cases_have_distinct_coverage_and_minimization_oracles(self):
+        results = {(case.name, strategy): run_case(case, strategy)
+                   for case in DECISION_CASES for strategy in ('deterministic', 'aggregate')}
+        for sample in results.values():
+            self.assertTrue(all(sample['evaluation']['integrity_checks'].values()))
+        for strategy in ('deterministic', 'aggregate'):
+            convergence = results['converging-branches', strategy]['evaluation']
+            self.assertEqual(convergence['missing_required_accounts'], [2088])
+            self.assertEqual(convergence['repeated_account_requests'], 0)
+            boundary = results['one-hop-boundary', strategy]['evaluation']
+            self.assertTrue(boundary['coverage_complete'])
+            self.assertEqual(boundary['unnecessary_accounts'], [4000, 5000])
+            self.assertNotIn(7000, boundary['inspected_accounts'])
+
+    def test_evaluator_detects_tampered_controller_list_and_context(self):
+        sample = copy.deepcopy(self.samples['simple', 'aggregate'])
+        sample['report']['controller_disclosure']['visible_uninvestigated_recipients'] = [9999]
+        sample['report']['stages'][0]['decision_state']['inspected_accounts'].append(9999)
+        result = evaluate(self.cases['simple'], sample['report'], sample['export_audit'])
+        self.assertFalse(result['integrity_checks']['controller_disclosure_from_snapshot'])
+        self.assertFalse(result['integrity_checks']['decision_state_matches_export'])
+
     def test_fixture_connections_close_on_success_and_failure(self):
         from examples.scenarios import seed_scenario
         from microscope import seed
