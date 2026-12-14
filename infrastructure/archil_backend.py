@@ -14,6 +14,7 @@ import tempfile
 import time
 import uuid
 from pathlib import Path
+from agents.resource_planner import ComputeProfile
 
 from .local_backend import BackendError, BackendTimeout, MAX_RESULT_BYTES, ROOT, read_result
 
@@ -60,6 +61,7 @@ class ArchilBackend:
 
     def __init__(self, cleanup_timeout_seconds=10, inventory_directory=None, compute_only=False):
         self.compute_only = compute_only
+        self.compute_profile = ComputeProfile()
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-cloud-controller-')
         self.work = Path(self.directory.name)
         private = Path(inventory_directory) if inventory_directory is not None else ROOT / '.venv'
@@ -68,6 +70,11 @@ class ArchilBackend:
         self.cleanup_timeout_seconds = cleanup_timeout_seconds
         self.started = False
 
+    def configure_resources(self, profile):
+        self.compute_profile = ComputeProfile.from_dict(profile.as_dict())
+        return {'requested_profile': self.compute_profile.as_dict(),
+                'application': 'archil_exec_request', 'actual_allocation_measured': False}
+
     def _helper(self, operation, timeout):
         if timeout <= 0:
             raise BackendTimeout('runtime_limit_reached')
@@ -75,7 +82,8 @@ class ArchilBackend:
         job = self.work / 'job.json'
         write_private(job, {'operation': operation, 'inventory': str(self.inventory),
                             'work': str(self.work), 'timeout_seconds': timeout,
-                            'deadline': deadline, 'compute_only': self.compute_only})
+                            'deadline': deadline, 'compute_only': self.compute_only,
+                            'compute_profile': self.compute_profile.as_dict()})
         error_path = self.work / 'error.json'
         error_path.unlink(missing_ok=True)
         remaining = deadline - time.monotonic()
@@ -162,6 +170,7 @@ def execute_job(job, client, network):
         write_private(inventory, state)
         return
 
+    profile = ComputeProfile.from_dict(job.get('compute_profile', ComputeProfile().as_dict()))
     remaining()
     if not state.get('id'):
         # Persist before the request, so an ambiguous timeout is never "no resource".
@@ -177,6 +186,7 @@ def execute_job(job, client, network):
     execution_id = uuid.uuid4().hex
     result_key = f'result-{execution_id}.json'
     execution = {'execution_id': execution_id, 'result_key': result_key,
+                 'requested_profile': profile.as_dict(),
                  'payload_bytes': len(payload),
                  'records': len(json.loads(payload)['transactions']), 'status': 'prepared'}
     state.setdefault('executions', []).append(execution)
@@ -193,7 +203,7 @@ def execute_job(job, client, network):
     process = disk.exec(
         f'python3 /mnt/archil/worker.py /mnt/archil/data.json {stage} '
         f'--execution-id {execution_id}',
-        stream=True, base_image='python:3.13', vcpu_count=1, mem_size_mib=2048,
+        stream=True, base_image='python:3.13', vcpu_count=profile.vcpu, mem_size_mib=profile.memory_mib,
         network=network, timeout_seconds=seconds,
     )
     try:

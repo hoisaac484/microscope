@@ -2,8 +2,9 @@
 
 The controller supports variable rounds and multi-hop data discovery. The
 deterministic default now shares computed observations with the optional
-[Phase 3.3/3.4 LLM planner and decision provider](../agents/README.md). Adaptive
-resource allocation and investigation-quality evaluation remain future work.
+[Phase 3.3/3.4 LLM planner and decision provider](../agents/README.md). The optional
+[Phase 3.5 resource planner](../agents/RESOURCE_PLANNER.md) adds bounded sizing;
+investigation-quality evaluation remains future work.
 
 ## Run locally
 
@@ -219,8 +220,10 @@ The optional cloud command is:
 .venv/bin/python microscope.py --dynamic --cloud --out cloud-report.json
 ```
 
-It uses the shared project `.env` loader, a dedicated task disk, fixed 1-vCPU/2-GiB
-resources, and deny-egress for every execution. Only scoped JSON and `worker.py`
+It uses the shared project `.env` loader, a dedicated task disk, default 1-vCPU/2-GiB
+resources, and deny-egress for every execution. `--resource-policy adaptive` enables
+Controller-owned profile selection within explicit ceilings; it never changes
+network policy. Local mode records plans without enforcing host CPU/RAM limits. Only scoped JSON and `worker.py`
 are uploaded. The controller's Archil SDK runs in a separate trusted helper
 process, killed at the remaining wall-clock deadline; credentials stay in that
 controller helper, never in the remote worker's environment. Each remote command

@@ -8,7 +8,7 @@ is required. [Real-model local/cloud validation](../benchmarks/results/phase3/AG
 passed with `gpt-5.4-mini` on the repeated-small fixture. Both LLM runs expanded
 to 2088 and then finished; neither requested 3000 history. Offline mocks exercise
 control behavior, and this single live fixture does not establish general model quality.
-The 97-test suite passed locally, including a real helper round-trip against a
+The 111-test suite passed locally, including a real helper round-trip against a
 loopback HTTP mock server. That test needs permission to bind a loopback socket;
 it does not contact an external provider or consume credits.
 
@@ -127,7 +127,7 @@ The Phase 2 two-round implementation and its threshold are unchanged.
 
 The catalog supports a single initial account, the four transaction fields, all
 available dates, and a fixed transaction-summary tool. It does not support date
-filters, arbitrary SQL, generated Python, database writes, adaptive compute,
+filters, arbitrary SQL, generated Python, database writes, model-controlled compute,
 multiple initial targets, or general schema discovery. Prompts ask the model to
 escalate unsupported/ambiguous requests; validation cannot prove a model correctly
 understood every natural-language objective.
@@ -210,3 +210,11 @@ not touched by the new validator.
 
 API implementation references: [Chat Completions](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)
 and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+
+## Resource planning
+
+[Phase 3.5](RESOURCE_PLANNER.md) adds an optional Controller-owned adaptive resource
+planner. It uses scoped workload measurements and conservative estimates, with
+allowlisted profiles and independent allocation ceilings. LLM output cannot
+change those limits. Default sizing remains small; adaptive provisioning has
+local/offline evidence but no new live resource measurements.

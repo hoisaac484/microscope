@@ -311,6 +311,11 @@ def main():
                         help='Controller decision strategy for dynamic mode')
     parser.add_argument('--verification', choices=('strict', 'targeted'), default=None,
                         help='Dynamic observation verification (default: strict)')
+    parser.add_argument('--resource-policy', choices=('fixed', 'adaptive'), default=None,
+                        help='Controller resource selection (default: fixed 1 vCPU / 2 GiB)')
+    parser.add_argument('--max-vcpu', type=int, help='Maximum requested vCPU (supported ceiling: 4)')
+    parser.add_argument('--max-memory-mib', type=int, help='Maximum requested memory (ceiling: 8192 MiB)')
+    parser.add_argument('--max-allocation-units', type=int, help='Cumulative resource planning units; not billed cost')
     parser.add_argument('--scenario', choices=('baseline', 'repeated-small', 'branches', 'simple', 'unauthorized'),
                         default='baseline', help='Synthetic dynamic demo fixture')
     parser.add_argument('--allowed-accounts', help='Trusted comma-separated account grants for dynamic mode')
@@ -332,8 +337,14 @@ def main():
         parser.error('Agent and scenario selection require --dynamic')
     if not args.dynamic and args.verification is not None:
         parser.error('Observation verification selection requires --dynamic')
+    from agents.resource_planner import ResourceLimits, ResourcePlanner
+    resource_overrides = {name: getattr(args, name) for name in ResourceLimits.__dataclass_fields__
+                          if getattr(args, name) is not None}
+    if not args.dynamic and (args.resource_policy is not None or resource_overrides):
+        parser.error('Resource selection requires --dynamic')
     try:
         limits = WorkspaceBudget(**budget_overrides)
+        resource_planner = ResourcePlanner(args.resource_policy or 'fixed', ResourceLimits(**resource_overrides))
         policy = (PermissionPolicy(frozenset(int(account) for account in args.allowed_accounts.split(',')))
                   if args.allowed_accounts is not None else PermissionPolicy())
     except (ValueError, TypeError) as error:
@@ -373,7 +384,7 @@ def main():
             report = run_workspace(database_path, None if planner else plan(args.request)['target'],
                                    limits=limits, policy=policy, backend=backend,
                                    provider=provider, planner=planner, request=args.request,
-                                   verification=args.verification or 'strict')
+                                   verification=args.verification or 'strict', resource_planner=resource_planner)
             report['scenario'] = args.scenario
         else:
             report = demo(database_path, args.request, args.cloud)

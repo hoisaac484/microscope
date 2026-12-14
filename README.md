@@ -41,7 +41,8 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | Archil disk + fresh serverless microVM per stage | Live two-round demo verified with Archil SDK 0.27.0; results match local SQL baselines |
 | LLM decisions | Controller-side provider with strict actions and approved summaries; verified with gpt-5.4-mini on a synthetic fixture |
 | General data discovery | Planned; catalog remains limited to transactions |
-| Dynamic compute sizing and retries | Planned; current adapter uses fixed 1 vCPU/2 GiB |
+| Dynamic compute sizing | Opt-in conservative resource planner implemented; local/offline verified, adaptive cloud execution pending |
+| Automatic retries | Not implemented |
 | Network/data isolation probes | Matched HTTPS controls and bounded data, credential, and workspace-path checks passed; not a production security audit |
 | Persistent sandbox replacement, MCP server, dashboard | Planned |
 | PostgreSQL adapter | Planned; SQLite chosen for a zero-dependency first version |
@@ -141,6 +142,20 @@ remain, and savings have not been measured. [Verification details](core/README.m
 Both modes passed offline regression; a real LLM targeted-Archil run also passed
 SQL, disclosure, and owned-disk cleanup checks. No performance comparison was run.
 
+### Phase 3.5 — Adaptive resource planner
+
+```bash
+python3 microscope.py --dynamic --resource-policy adaptive --verification targeted --out report.json
+```
+
+The Controller selects the smallest permitted profile using approved payload size
+and a conservative memory estimate. Normal demo inputs remain at 1 vCPU / 2 GiB.
+CPU/RAM ceilings and a cumulative allocation reservation limit are checked before
+expansion/export. Fixed sizing remains the default. Local execution records plans
+without claiming host CPU/RAM enforcement. [Planner design and evidence](agents/RESOURCE_PLANNER.md).
+The 111-test suite and local CLI runs passed; live adaptive provisioning and
+performance/cost comparisons are pending.
+
 ### Phase 2 functional smoke test — opt in
 
 Keep the existing two-round investigation and 100,000-cent threshold unchanged while validating infrastructure. Start with the independent `benchmarks/test_archil.py` before running the complete cloud demo.
@@ -222,6 +237,8 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 - [x] 3.3: optional structured LLM task planner for one target and the supported transaction catalog
 - [x] 3.4: interchangeable deterministic/LLM controller-side decision providers; strategy separated from permission policy
 - [x] Validate real-model local and Archil executions with gpt-5.4-mini; record actual scope and cleanup
+- [x] 3.5: conservative adaptive resource planner, allowlisted profiles, ceilings, and backend integration (local/offline verified)
+- [ ] Validate live adaptive provisioning and calibrate sizing; run Phase 3.6 comparative evaluation
 - [ ] Evaluate investigation completeness and comparative model quality across broader scenarios
 - [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
 - [ ] Replace demo-specific grant with an authenticated principal and explicit task policy
@@ -232,7 +249,7 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 ### Later infrastructure work
 
 - [ ] Add dedicated sandbox backend for long-running work; persist explicit progress before replacing compute
-- [ ] Extend measured resource profiles into adaptive selection under latency and budget limits
+- [ ] Calibrate adaptive sizing against measured memory/latency and evaluate cost tradeoffs
 - [ ] Add timeouts, idempotency, cleanup on failure, resource inventory, retention TTL
 - [ ] Expose MCP tools: create_workspace, request_data, request_compute, execute (bounded), inspect_workspace, close_workspace
 - [ ] Add read-only input mount and separate output disk, independent evaluator and signed/hashed export manifest
@@ -309,6 +326,7 @@ agents/
     task_planner.py           Structured initial plan and catalog validation
     decision_agent.py         LLM proposals through the shared action protocol
     prompts.py                Versioned prompts and JSON schemas
+    resource_planner.py        Conservative profile selection and allocation limits
     README.md                 Setup, walkthrough, and evidence limitations
 benchmarks/
     __init__.py               Import-safe experiment package
@@ -337,6 +355,7 @@ tests/
     test_task_planner.py       Planner, API errors, and credential configuration
     test_decision_agent.py     Mock LLM decisions and independent enforcement
     test_verification.py       Verification coverage, attack cases, and mode separation
+    test_resource_planner.py   Resource selection, ceilings, and pre-export enforcement
 .env.example                  Credential-free settings template
 .gitignore                    Sensitive/generated file exclusions
 requirements-cloud.txt        Pinned optional SDK

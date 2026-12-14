@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+from agents.resource_planner import ComputeProfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MAX_RESULT_BYTES = 64 * 1024
@@ -33,8 +34,14 @@ class LocalBackend:
 
     def __init__(self, compute_only=False):
         self.compute_only = compute_only
+        self.compute_profile = ComputeProfile()
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-dynamic-')
         self.work = Path(self.directory.name)
+
+    def configure_resources(self, profile):
+        self.compute_profile = ComputeProfile.from_dict(profile.as_dict())
+        return {'requested_profile': self.compute_profile.as_dict(),
+                'application': 'planning_only_local', 'host_resources_enforced': False}
 
     def run(self, payload, timeout_seconds):
         deadline = time.monotonic() + timeout_seconds

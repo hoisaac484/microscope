@@ -15,6 +15,7 @@ from unittest.mock import patch
 from infrastructure.archil_backend import ArchilBackend, execute_job, validate_result, write_private
 from infrastructure.local_backend import BackendError, BackendTimeout, LocalBackend
 from worker import analyze_dynamic, summarize
+from agents.resource_planner import ComputeProfile
 
 
 class FakeApiError(Exception):
@@ -187,6 +188,42 @@ class TestArchilBackend(unittest.TestCase):
     def test_observation_envelope_cannot_be_replaced_by_an_action(self):
         with self.assertRaisesRegex(BackendError, 'invalid_worker_result'):
             validate_result(b'{"execution_id":"a","action":{}}', 'a', 'observation')
+
+    def test_profiles_change_on_the_same_disk_without_relaxing_network(self):
+        for profile in (ComputeProfile(), ComputeProfile('medium', 2, 4096), ComputeProfile('large', 4, 8192)):
+            execute_job({**self.job(), 'compute_only': True, 'compute_profile': profile.as_dict()},
+                        self.client, self.network)
+            _, options = self.disk.executions[-1]
+            self.assertEqual((options['vcpu_count'], options['mem_size_mib']),
+                             (profile.vcpu, profile.memory_mib))
+            self.assertIs(options['network'], self.network)
+            self.assertNotIn('env', options)
+        self.assertEqual(self.create_count, 1)
+        state = json.loads(self.inventory.read_text())
+        self.assertEqual([e['requested_profile']['name'] for e in state['executions']],
+                         ['small', 'medium', 'large'])
+        self.assertEqual(len({e['result_key'] for e in state['executions']}), 3)
+        execute_job(self.job('cleanup'), self.client, self.network)
+        self.assertTrue(self.disk.deleted)
+
+    def test_invalid_helper_profile_creates_no_disk_or_upload(self):
+        job = {**self.job(), 'compute_profile': {'name': 'small', 'vcpu': 32, 'memory_mib': 65536}}
+        with self.assertRaises(ValueError):
+            execute_job(job, self.client, self.network)
+        self.assertEqual(self.create_count, 0)
+        self.assertEqual(self.disk.files, {})
+
+    def test_parent_forwards_profile_to_trusted_helper_job(self):
+        backend = ArchilBackend(compute_only=True, inventory_directory=self.work)
+        try:
+            backend.configure_resources(ComputeProfile('medium', 2, 4096))
+            with patch('infrastructure.archil_backend.subprocess.run', return_value=SimpleNamespace(returncode=0)):
+                backend._helper('run', 5)
+            job = json.loads((backend.work / 'job.json').read_text())
+            self.assertEqual(job['compute_profile'], {'name': 'medium', 'vcpu': 2, 'memory_mib': 4096})
+            self.assertTrue(job['compute_only'])
+        finally:
+            backend.close()
 
     def test_disk_persists_and_each_round_has_timeout_network_policy(self):
         execute_job(self.job(), self.client, self.network)

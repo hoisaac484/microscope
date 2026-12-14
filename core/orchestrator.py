@@ -38,7 +38,7 @@ def parse_action(output):
 
 def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None, clock=None,
                   provider=None, planner=None, request='Investigate downstream payments',
-                  verification='strict'):
+                  verification='strict', resource_planner=None):
     """Run until finish, escalation, denial, failure, or the first budget limit.
 
     Scope only commits after a complete proposed snapshot passes every limit.
@@ -78,11 +78,21 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
         broker = ScopedBroker(dbpath, target, policy, budget)
         data, payload, counters = broker.snapshot()
         while True:
+            resource_decision = (resource_planner.plan(records=counters['records'], payload_bytes=len(payload))
+                                 if resource_planner is not None else None)
             budget.reserve_round(**counters)
             current_stage = {'round': budget.rounds_used, 'scope': sorted(broker.scope),
                              'records': counters['records'], 'payload_bytes': len(payload),
                              'status': 'running'}
             report['stages'].append(current_stage)
+            if resource_decision is not None:
+                configure = getattr(backend, 'configure_resources', None)
+                if configure is None:
+                    raise BackendError('resource_configuration_not_supported')
+                current_stage['resource_plan'] = resource_decision.as_dict()
+                current_stage['resource_application'] = configure(resource_decision.profile)
+                resource_planner.reserve(resource_decision)
+                budget.check_runtime()
             output = backend.run(payload, budget.remaining_seconds)
             budget.check_runtime()
             if provider is None:
@@ -155,6 +165,10 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
             report['policy_events'].append(pending_event)
             visible_ids = {transaction['id'] for transaction in data['transactions']}
             proposed, snapshot = broker.propose_expansion(action, visible_ids)
+            if resource_planner is not None:
+                # Resource headroom must fit before the candidate scope is committed.
+                _, next_payload, next_counters = snapshot
+                resource_planner.plan(records=next_counters['records'], payload_bytes=len(next_payload))
             broker.scope = proposed
             data, payload, counters = snapshot
             pending_event.update(approved=True, depth=proposed[action['account']], reason='authorized_evidence')
@@ -181,6 +195,8 @@ def run_workspace(dbpath, target=1024, *, limits=None, policy=None, backend=None
         report['scope'] = sorted(broker.scope) if broker else []
         report['depths'] = {str(account): depth for account, depth in broker.scope.items()} if broker else {}
         report['budget'] = budget.snapshot()
+        if resource_planner is not None:
+            report['resource_planning'] = resource_planner.snapshot()
         client = getattr(provider, 'client', None) or getattr(planner, 'client', None)
         if client is not None:
             report['llm_calls'] = client.calls
