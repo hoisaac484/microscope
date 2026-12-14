@@ -8,7 +8,7 @@ is required. [Real-model local/cloud validation](../benchmarks/results/phase3/AG
 passed with `gpt-5.4-mini` on the repeated-small fixture. Both LLM runs expanded
 to 2088 and then finished; neither requested 3000 history. Offline mocks exercise
 control behavior, and this single live fixture does not establish general model quality.
-The 111-test suite passed locally, including a real helper round-trip against a
+The latest 122-test suite passed locally, including a real helper round-trip against a
 loopback HTTP mock server. That test needs permission to bind a loopback socket;
 it does not contact an external provider or consume credits.
 
@@ -200,7 +200,10 @@ Offline tests use scripted model responses. They establish that the controller
 supports different strategies and rejects invalid actions. They do not establish
 that a real model notices patterns, outperforms rules, or finds all relevant
 accounts. The live validator reports discovered downstream accounts without
-assuming an advantage. Full recall/precision evaluation belongs to Phase 3.6.
+assuming an advantage. The subsequent [Phase 3.6 exploratory comparison](../benchmarks/results/phase3/PHASE35_36_20261215.md)
+adds an aggregate-payment baseline and seven explicit objectives. Six real LLM
+plans failed target validation before decisions; only the simple LLM case
+completed. These failures are retained and do not support general planner readiness.
 
 Historical Phase 3.1/3.2 cloud evidence is tied to commit `95caf18` and does not
 validate this new computation/provider path. The separate linked real LLM run
@@ -216,5 +219,7 @@ and [Structured Outputs](https://developers.openai.com/api/docs/guides/structure
 [Phase 3.5](RESOURCE_PLANNER.md) adds an optional Controller-owned adaptive resource
 planner. It uses scoped workload measurements and conservative estimates, with
 allowlisted profiles and independent allocation ceilings. LLM output cannot
-change those limits. Default sizing remains small; adaptive provisioning has
-local/offline evidence but no new live resource measurements.
+change those limits. Default sizing remains small; both live adaptive smoke cases
+passed, including pre-expansion allocation denial and verified disk cleanup.
+Actual CPU/RAM and live resizing remain unmeasured. See the
+[protocol](../benchmarks/EVALUATION.md) for reproducible commands and limitations.

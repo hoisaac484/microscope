@@ -153,3 +153,22 @@ explicitly uses strict. Earlier raw reports are not rewritten or relabelled.
 `python -m benchmarks.run_offline_tests` saves per-test JSON evidence without
 external API calls. See the [pre-Phase-3.5 regression](results/phase3/REGRESSION_20261215.md).
 No targeted cloud performance comparison has been performed.
+
+## Phase 3.5 / 3.6 resource integration and strategy evaluation
+
+```bash
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.validate_resources
+.venv/bin/python -m benchmarks.evaluate_strategies
+OPENAI_MODEL=gpt-5.4-mini .venv/bin/python -m benchmarks.evaluate_strategies --include-llm
+```
+
+The first command uses real Archil and model calls for exactly two smoke cases;
+the comparison commands run workers locally, with real model calls only when
+explicitly requested. Unique reports preserve previous evidence.
+
+Read the [protocol](EVALUATION.md) before interpreting the metrics and the
+[observed results](results/phase3/PHASE35_36_20261215.md) for all outcomes: 122
+offline tests passed, both cloud smoke cases passed, and the 21-sample comparison
+completed. Six of seven LLM cases failed target validation at planning time;
+those cases did not exercise LLM decisions. No retries, prompt tuning, billing
+claims, or performance superiority claims were introduced.

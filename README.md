@@ -41,11 +41,20 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | Archil disk + fresh serverless microVM per stage | Live two-round demo verified with Archil SDK 0.27.0; results match local SQL baselines |
 | LLM decisions | Controller-side provider with strict actions and approved summaries; verified with gpt-5.4-mini on a synthetic fixture |
 | General data discovery | Planned; catalog remains limited to transactions |
-| Dynamic compute sizing | Opt-in conservative resource planner implemented; local/offline verified, adaptive cloud execution pending |
+| Dynamic compute sizing | Conservative planner implemented; two live adaptive smoke cases passed; live resizing and actual CPU/RAM unmeasured |
+| Comparative evaluation | Three strategies × seven synthetic cases completed; six LLM task plans rejected, so no general model-quality claim |
 | Automatic retries | Not implemented |
 | Network/data isolation probes | Matched HTTPS controls and bounded data, credential, and workspace-path checks passed; not a production security audit |
 | Persistent sandbox replacement, MCP server, dashboard | Planned |
 | PostgreSQL adapter | Planned; SQLite chosen for a zero-dependency first version |
+
+[Phase 3.5 / 3.6 evidence](benchmarks/results/phase3/PHASE35_36_20261215.md)
+records 122 passing offline tests, both live resource smoke cases, and the full
+comparison including failures. The aggregate rule improves repeated-payment
+coverage but over-expands on objective-specific tasks. The real LLM completed
+the simple task; six other plans failed `invalid_task_target` before execution.
+[Reproduction and evaluation definitions](benchmarks/EVALUATION.md) distinguish
+numerical correctness, disclosure, objective coverage, and safe enforcement.
 
 ## 3. Architecture
 
@@ -322,6 +331,7 @@ infrastructure/
 agents/
     base.py                   Decision provider protocol and bounded JSON
     deterministic.py          Original high-value strategy on computed summaries
+    aggregate.py              Aggregate-payment comparison baseline
     llm_client.py             Bounded controller-only compatible API transport
     task_planner.py           Structured initial plan and catalog validation
     decision_agent.py         LLM proposals through the shared action protocol
@@ -337,6 +347,9 @@ benchmarks/
     benchmark_resources.py    Fixed workload across resource profiles
     benchmark_probe.py        Remote timing and resource measurements
     validate_agent.py         Opt-in real LLM local/cloud validation
+    validate_resources.py     Adaptive cloud smoke and allocation-denial checks
+    evaluate_strategies.py    Local comparison with optional real LLM calls
+    evaluation_cases.py       Synthetic objectives and evaluator-only coverage labels
     cloud_test_support.py     Evidence and owned-disk cleanup
     README.md                 Reproduction commands and limitations
     RELOCATION.md             Historical source mapping and release checks
@@ -356,6 +369,7 @@ tests/
     test_decision_agent.py     Mock LLM decisions and independent enforcement
     test_verification.py       Verification coverage, attack cases, and mode separation
     test_resource_planner.py   Resource selection, ceilings, and pre-export enforcement
+    test_evaluation.py         Coverage oracle, export audit, and comparison checks
 .env.example                  Credential-free settings template
 .gitignore                    Sensitive/generated file exclusions
 requirements-cloud.txt        Pinned optional SDK

@@ -91,7 +91,7 @@ was committed as `e77c41b` before this implementation. It includes one real LLM
 strict-local run and one targeted-Archil run using the original small profile.
 It does not validate this newly added adaptive provisioning path.
 
-Phase 3.5 verification is currently **local/offline**:
+The initial Phase 3.5 checkpoint was verified **local/offline**:
 
 - [111-test execution evidence](../benchmarks/results/phase3/offline-20261214T165553Z-44667cc1.json)
   covers profile selection, immutable limits, invalid types, exact budget limits,
@@ -105,6 +105,16 @@ Phase 3.5 verification is currently **local/offline**:
 
 The offline SDK contract test changes small → medium → large on the same fake
 disk and checks that only CPU/RAM settings change. It is not live cloud evidence.
-No Phase 2 experiments were rerun. Live adaptive provisioning, memory-estimate
-calibration, Controller/MicroVM peak RSS, latency comparison, actual costs, and
-quality/resource tradeoffs remain for the subsequent validation/evaluation work.
+No Phase 2 experiments were rerun.
+
+The subsequent [live validation and comparative evaluation](../benchmarks/results/phase3/PHASE35_36_20261215.md)
+passed both adaptive cloud smoke cases, with three executions on small and two
+owned disks deleted and verified with 404. The LLM smoke finished after one round;
+the deterministic two-unit case stopped before the third account expansion.
+Requested profiles matched the helper inventory, and fresh results were checked.
+
+Basic adaptive cloud provisioning is now validated. Live profile resizing,
+memory-estimate calibration, actual CPU/RAM allocation, Controller/MicroVM peak
+RSS, latency comparisons, and actual costs remain unmeasured. The local quality
+comparison records six rejected LLM task plans; it does not demonstrate a general
+agent advantage or a quality/resource tradeoff improvement.
