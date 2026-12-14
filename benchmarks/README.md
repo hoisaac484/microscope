@@ -96,7 +96,7 @@ account disks. Automatic cleanup has not been added to those original scripts.
 The four original JSON reports and their recorded hashes are unchanged. Their
 source paths refer to the `phase2-baseline` tag, before the experiment files moved
 into this package. New reports use project-relative source paths and include
-Python files in the root, `benchmarks/`, and `tests/`, excluding virtual
+Python files in the root, `benchmarks/`, `core/`, `infrastructure/`, and `tests/`, excluding virtual
 environments. See [RELOCATION.md](RELOCATION.md) for the mapping.
 
 Use a new `--out` filename for each rerun, as shown above, to preserve the recorded
@@ -108,3 +108,23 @@ the project root; an explicit `--out` path remains relative to your working
 directory unless you supply an absolute path. `python -m unittest discover -s
 tests -v` runs only offline checks. Do not rerun paid cloud experiments merely to
 verify imports after a file move.
+
+## Phase 3 dynamic cloud validation
+
+```bash
+.venv/bin/python -m benchmarks.validate_dynamic
+```
+
+This separate opt-in command uses Archil credits: three scenarios, six expected
+worker executions, and three new task disks. It runs the actual dynamic CLI for
+normal completion, `--max-rounds 1`, and `--allowed-accounts 1024,2088`. It checks
+reported decisions against the backend's recorded upload counts and execution
+results, then verifies deletion of each owned disk. Expected budget and permission
+stops have CLI exit code 1; the validator succeeds only when they match expectations.
+
+The default creates a unique `results/phase3/dynamic-<timestamp>-<id>.json` report.
+An explicit `--out` must also be a new path. Reports contain redacted evidence and
+source hashes; private CLI logs and inventories stay under ignored `.venv/`.
+There are no automatic full-run retries. These are single functional checks,
+not latency benchmarks, remote cancellation fault tests, or billing measurements.
+Phase 2 evidence and previously retained disks are left untouched.

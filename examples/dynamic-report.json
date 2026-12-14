@@ -1,0 +1,135 @@
+{
+  "mode": "local dynamic simulation",
+  "status": "completed",
+  "reason": "worker_finished",
+  "target": 1024,
+  "stages": [
+    {
+      "round": 1,
+      "scope": [
+        1024
+      ],
+      "records": 21,
+      "payload_bytes": 1628,
+      "status": "completed",
+      "action": {
+        "action": "request_data",
+        "table": "transactions",
+        "account": 2088,
+        "evidence_transaction_ids": [
+          100001
+        ],
+        "reason": "Follow a high-value outgoing transfer from the current scope"
+      }
+    },
+    {
+      "round": 2,
+      "scope": [
+        1024,
+        2088
+      ],
+      "records": 41,
+      "payload_bytes": 3101,
+      "status": "completed",
+      "action": {
+        "action": "request_data",
+        "table": "transactions",
+        "account": 3000,
+        "evidence_transaction_ids": [
+          100002
+        ],
+        "reason": "Follow a high-value outgoing transfer from the current scope"
+      }
+    },
+    {
+      "round": 3,
+      "scope": [
+        1024,
+        2088,
+        3000
+      ],
+      "records": 61,
+      "payload_bytes": 4571,
+      "status": "completed",
+      "action": {
+        "action": "finish",
+        "findings": {
+          "target": 1024,
+          "outgoing_cents": 636486,
+          "outgoing_by_account_cents": {
+            "1024": 636486,
+            "2088": 618076,
+            "3000": 536332
+          }
+        }
+      }
+    }
+  ],
+  "policy_events": [
+    {
+      "round": 1,
+      "account": 2088,
+      "table": "transactions",
+      "approved": true,
+      "depth": 1,
+      "reason": "authorized_evidence"
+    },
+    {
+      "round": 2,
+      "account": 3000,
+      "table": "transactions",
+      "approved": true,
+      "depth": 2,
+      "reason": "authorized_evidence"
+    }
+  ],
+  "findings": {
+    "target": 1024,
+    "outgoing_cents": 636486,
+    "outgoing_by_account_cents": {
+      "1024": 636486,
+      "2088": 618076,
+      "3000": 536332
+    }
+  },
+  "baseline_match": true,
+  "reference_findings": {
+    "target": 1024,
+    "outgoing_cents": 636486,
+    "outgoing_by_account_cents": {
+      "1024": 636486,
+      "2088": 618076,
+      "3000": 536332
+    }
+  },
+  "scope": [
+    1024,
+    2088,
+    3000
+  ],
+  "depths": {
+    "1024": 0,
+    "2088": 1,
+    "3000": 2
+  },
+  "budget": {
+    "limits": {
+      "max_rounds": 5,
+      "max_accounts": 10,
+      "max_records": 5000,
+      "max_payload_bytes": 5000000,
+      "max_runtime_seconds": 120,
+      "max_depth": 3
+    },
+    "rounds_used": 3,
+    "payload_bytes_used": 9300,
+    "records_exposed": 61,
+    "elapsed_seconds": 0.10536362501443364,
+    "remaining_seconds": 119.89463604200864
+  },
+  "cleanup": {
+    "verified": true,
+    "status": "local_files_removed"
+  },
+  "source_unchanged": true
+}

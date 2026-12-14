@@ -1,0 +1,64 @@
+"""A timeout-enforced subprocess backend for fixed trusted code, not a sandbox."""
+
+import os
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MAX_RESULT_BYTES = 64 * 1024
+
+
+class BackendTimeout(TimeoutError):
+    pass
+
+
+class BackendError(RuntimeError):
+    pass
+
+
+def read_result(path):
+    """Bound returned JSON before the controller parses untrusted worker output."""
+    with Path(path).open('rb') as source:
+        result = source.read(MAX_RESULT_BYTES + 1)
+    if len(result) > MAX_RESULT_BYTES:
+        raise BackendError('worker_result_too_large')
+    return result
+
+
+class LocalBackend:
+    mode = 'local dynamic simulation'
+
+    def __init__(self):
+        self.directory = tempfile.TemporaryDirectory(prefix='microscope-dynamic-')
+        self.work = Path(self.directory.name)
+
+    def run(self, payload, timeout_seconds):
+        deadline = time.monotonic() + timeout_seconds
+        input_path = self.work / 'data.json'
+        output_path = self.work / 'result.json'
+        output_path.unlink(missing_ok=True)
+        input_path.write_bytes(payload)
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise BackendTimeout('runtime_limit_reached')
+        # Do not forward API keys or other controller secrets into the worker.
+        environment = {name: os.environ[name] for name in ('PATH', 'LANG', 'LC_ALL', 'SYSTEMROOT')
+                       if name in os.environ}
+        try:
+            result = subprocess.run(
+                [sys.executable, str(ROOT / 'worker.py'), str(input_path), '--dynamic'],
+                timeout=remaining, env=environment, stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            raise BackendTimeout('runtime_limit_reached') from None
+        if result.returncode != 0:
+            raise BackendError('worker_process_failed')
+        return read_result(output_path)
+
+    def close(self):
+        self.directory.cleanup()
+        return {'verified': not self.work.exists(), 'status': 'local_files_removed'}

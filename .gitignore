@@ -35,6 +35,7 @@ __pycache__/
 *.tmp
 *.zip
 phase2-resources-*.json
+phase3-resources-*.json
 
 # Coverage and build
 .coverage

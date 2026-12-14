@@ -50,13 +50,17 @@ class TestConfiguration(unittest.TestCase):
     def test_hashes_cover_explicit_directories_with_relative_identifiers(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for name in ('microscope.py', 'benchmarks/probe.py', 'tests/probe.py', '.venv/private.py'):
+            for name in ('microscope.py', 'benchmarks/probe.py', 'core/budget.py',
+                         'infrastructure/local_backend.py', 'tests/probe.py', '.venv/private.py'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text('# fixture\n')
             with patch('benchmarks.cloud_test_support.ROOT', root):
                 fingerprints = source_hashes()
-            self.assertEqual(set(fingerprints), {'microscope.py', 'benchmarks/probe.py', 'tests/probe.py'})
+            self.assertEqual(set(fingerprints), {
+                'microscope.py', 'benchmarks/probe.py', 'core/budget.py',
+                'infrastructure/local_backend.py', 'tests/probe.py',
+            })
 
 
 if __name__ == '__main__':

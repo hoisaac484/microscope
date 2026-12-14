@@ -306,7 +306,28 @@ def main():
         "--request", default="investigate customer 1024", help="Task request"
     )
     parser.add_argument("--out", default="report.json", help="Output report path")
+    parser.add_argument('--dynamic', action='store_true', help='Use the Phase 3 budget-controlled loop')
+    parser.add_argument('--allowed-accounts', help='Trusted comma-separated account grants for dynamic mode')
+    for name in ('rounds', 'accounts', 'records', 'payload-bytes', 'depth'):
+        parser.add_argument('--max-' + name, type=int, help='Override the dynamic workspace budget')
+    parser.add_argument('--max-runtime-seconds', type=float, help='Dynamic workspace execution deadline')
     args = parser.parse_args()
+
+    from core.budget import WorkspaceBudget
+    from core.policy import PermissionPolicy
+    budget_overrides = {
+        name: getattr(args, name)
+        for name in WorkspaceBudget.__dataclass_fields__
+        if getattr(args, name) is not None
+    }
+    if not args.dynamic and (budget_overrides or args.allowed_accounts is not None):
+        parser.error('Budget overrides and account grants require --dynamic')
+    try:
+        limits = WorkspaceBudget(**budget_overrides)
+        policy = (PermissionPolicy(frozenset(int(account) for account in args.allowed_accounts.split(',')))
+                  if args.allowed_accounts is not None else PermissionPolicy())
+    except (ValueError, TypeError) as error:
+        parser.error(str(error))
 
     if args.cloud:
         try:
@@ -318,12 +339,21 @@ def main():
     with tempfile.TemporaryDirectory() as temporary_directory:
         database_path = Path(temporary_directory) / "mother.db"
         seed(database_path, args.rows)
-        report = demo(database_path, args.request, args.cloud)
+        if args.dynamic:
+            from core.orchestrator import run_workspace
+            from infrastructure.local_backend import LocalBackend
+            from infrastructure.archil_backend import ArchilBackend
+            backend = ArchilBackend() if args.cloud else LocalBackend()
+            report = run_workspace(database_path, plan(args.request)['target'],
+                                   limits=limits, policy=policy, backend=backend)
+        else:
+            report = demo(database_path, args.request, args.cloud)
 
     report_json = json.dumps(report, indent=2)
     Path(args.out).write_text(report_json)
     print(report_json)
+    return 0 if not args.dynamic or report['status'] == 'completed' else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

@@ -28,7 +28,7 @@ def load_sdk():
 def source_hashes():
     """Hash explicit source directories using project-relative path identifiers."""
     paths = set(ROOT.glob('*.py'))
-    for directory in ('benchmarks', 'tests'):
+    for directory in ('benchmarks', 'core', 'infrastructure', 'tests'):
         paths.update((ROOT / directory).rglob('*.py'))
     return {
         path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()

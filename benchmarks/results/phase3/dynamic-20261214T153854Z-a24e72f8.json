@@ -1,0 +1,462 @@
+{
+  "experiment": "Phase 3 dynamic cloud validation",
+  "started_at_utc": "2026-12-14T15:38:54.688384+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "benchmarks/__init__.py": "048458efa1a249ec5195172a726c75b8cf0e6069c79809c16c87439dd6dad0e4",
+    "benchmarks/benchmark.py": "5b07058579df0556732dd8c75feae5542dc8e4c31dd38505a8923fb7d597da4b",
+    "benchmarks/benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmarks/benchmark_resources.py": "52559a3393e6ac58d7ad59ac7379f0aca11134b633f9a11bb43aa679e9f399c9",
+    "benchmarks/cloud_test_support.py": "f13eea771405c2d8940855afb1dfc8895e50dde0df49073ac86551871eb456e0",
+    "benchmarks/isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "benchmarks/test_archil.py": "7248dcfd52118ee5fb33c65b70a28dec6cafb7fdff986e338f226fc044c4e5c8",
+    "benchmarks/test_isolation.py": "8944b9c521ffd360f94142af3e53ec8a634d48d2ba828ab8c262ef683f00ff52",
+    "benchmarks/validate_dynamic.py": "223fa44f385051a097b87fda154aa10033c8779f590f3d42fcade563945a8338",
+    "configuration.py": "c309f5bd029fee6f02f32207dded2b9683b3ab0bb6d45d0e54e2e6902d8c27de",
+    "core/__init__.py": "c8a6526289fd0869b6769aec363d709a780cbb3bc7c1921fac8ff357991d0476",
+    "core/broker.py": "5c383927bea706c3095747aa4082ed0271a86856f6a288ae5dc69c650641b222",
+    "core/budget.py": "fd2024f9ad5b41ff9bdadef0d77d93fe14c760296070af2a244e51ed67e27e22",
+    "core/orchestrator.py": "f7b0adc9581877a5e67599af3b7ed4a0ad887c573ab55f31f98e0844ba2990bb",
+    "core/policy.py": "556b7e4ab11b498b89c5f42d11d58b546a55d988c9237e0327797dfc3571dd15",
+    "infrastructure/__init__.py": "78ab4bc1f48411ad6ace56f17d9f85e975febbcfd8dc855285d658b1f482410e",
+    "infrastructure/archil_backend.py": "a1551fbe43a37fef1e6c1f5bd7cfd179033f389f01d6e212d128e1e013963a93",
+    "infrastructure/local_backend.py": "f9fe24813f4b4bfce41de5836e381e81d58d0da503cd5629c451484c620a3271",
+    "microscope.py": "ec8971c05873ac5bb7a3c0d72dca51b4c964e5c61d1facb8a838925da8ae7155",
+    "tests/test_backends.py": "48e3138b972ae6a54467826166be62876df6fd254a282dd261d1465557fa4243",
+    "tests/test_budget.py": "592370e43e7c893ccc0b161d237f49d8974855a8bcccccc0e7cc7c3c0778ec3e",
+    "tests/test_cloud_tools.py": "1cf2d61d476e6060deb3d819a7b783270a09a333db13a25adee30d795dfd575d",
+    "tests/test_configuration.py": "46221025fa87c6d9d94d2694670a4effae520e112ddbdcbbda04545dd78d3e59",
+    "tests/test_core.py": "a94216219d397a16a818cc3db22e7886c22ed1c142f427c6ac86bcff1f3d5856",
+    "tests/test_dynamic.py": "8fd7741361a0a01f0b5cb5598afe987368663ea393d3f1c0ad0a7e646c27665e",
+    "worker.py": "882f38be2ce25d04b893597258d52d2a46f8de2c2758702c55c00f3e42bf90bb"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [
+    {
+      "scenario": "normal",
+      "cli_options": [],
+      "status": "passed",
+      "wall_s": 25.961451333016157,
+      "exit_code": 0,
+      "report": {
+        "mode": "archil dynamic",
+        "status": "completed",
+        "reason": "worker_finished",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "completed",
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 2088,
+              "evidence_transaction_ids": [
+                100001
+              ],
+              "reason": "Follow a high-value outgoing transfer from the current scope"
+            }
+          },
+          {
+            "round": 2,
+            "scope": [
+              1024,
+              2088
+            ],
+            "records": 41,
+            "payload_bytes": 3101,
+            "status": "completed",
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 3000,
+              "evidence_transaction_ids": [
+                100002
+              ],
+              "reason": "Follow a high-value outgoing transfer from the current scope"
+            }
+          },
+          {
+            "round": 3,
+            "scope": [
+              1024,
+              2088,
+              3000
+            ],
+            "records": 61,
+            "payload_bytes": 4571,
+            "status": "completed",
+            "action": {
+              "action": "finish",
+              "findings": {
+                "target": 1024,
+                "outgoing_cents": 636486,
+                "outgoing_by_account_cents": {
+                  "1024": 636486,
+                  "2088": 618076,
+                  "3000": 536332
+                }
+              }
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "round": 1,
+            "account": 2088,
+            "table": "transactions",
+            "approved": true,
+            "depth": 1,
+            "reason": "authorized_evidence"
+          },
+          {
+            "round": 2,
+            "account": 3000,
+            "table": "transactions",
+            "approved": true,
+            "depth": 2,
+            "reason": "authorized_evidence"
+          }
+        ],
+        "findings": {
+          "target": 1024,
+          "outgoing_cents": 636486,
+          "outgoing_by_account_cents": {
+            "1024": 636486,
+            "2088": 618076,
+            "3000": 536332
+          }
+        },
+        "baseline_match": true,
+        "reference_findings": {
+          "target": 1024,
+          "outgoing_cents": 636486,
+          "outgoing_by_account_cents": {
+            "1024": 636486,
+            "2088": 618076,
+            "3000": 536332
+          }
+        },
+        "scope": [
+          1024,
+          2088,
+          3000
+        ],
+        "depths": {
+          "1024": 0,
+          "2088": 1,
+          "3000": 2
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 5,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 3,
+          "payload_bytes_used": 9300,
+          "records_exposed": 61,
+          "elapsed_seconds": 21.891876250010682,
+          "remaining_seconds": 98.1081230409909
+        },
+        "cleanup": {
+          "verified": true,
+          "status": "deleted_verified_404"
+        },
+        "source_unchanged": true
+      },
+      "backend_evidence": {
+        "cleanup_status": "deleted_verified_404",
+        "unique_result_count": 3,
+        "executions": [
+          {
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "result_validated",
+            "exit_code": 0
+          },
+          {
+            "records": 41,
+            "payload_bytes": 3101,
+            "status": "result_validated",
+            "exit_code": 0
+          },
+          {
+            "records": 61,
+            "payload_bytes": 4571,
+            "status": "result_validated",
+            "exit_code": 0
+          }
+        ]
+      },
+      "checks": {
+        "exit_code": true,
+        "status": true,
+        "reason": true,
+        "records": true,
+        "scope": true,
+        "source_integrity": true,
+        "cleanup": true,
+        "uploads": true,
+        "fresh_results": true,
+        "byte_accounting": true,
+        "independent_baseline": true
+      }
+    },
+    {
+      "scenario": "round_limit",
+      "cli_options": [
+        "--max-rounds",
+        "1"
+      ],
+      "status": "passed",
+      "wall_s": 15.23597345899907,
+      "exit_code": 1,
+      "report": {
+        "mode": "archil dynamic",
+        "status": "budget_exceeded",
+        "reason": "round_limit_reached",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "completed",
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 2088,
+              "evidence_transaction_ids": [
+                100001
+              ],
+              "reason": "Follow a high-value outgoing transfer from the current scope"
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "round": 1,
+            "account": 2088,
+            "table": "transactions",
+            "approved": false,
+            "reason": "round_limit_reached"
+          }
+        ],
+        "findings": null,
+        "baseline_match": null,
+        "scope": [
+          1024
+        ],
+        "depths": {
+          "1024": 0
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 1,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 1,
+          "payload_bytes_used": 1628,
+          "records_exposed": 21,
+          "elapsed_seconds": 5.005240875005256,
+          "remaining_seconds": 114.99475837498903
+        },
+        "cleanup": {
+          "verified": true,
+          "status": "deleted_verified_404"
+        },
+        "source_unchanged": true
+      },
+      "backend_evidence": {
+        "cleanup_status": "deleted_verified_404",
+        "unique_result_count": 1,
+        "executions": [
+          {
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "result_validated",
+            "exit_code": 0
+          }
+        ]
+      },
+      "checks": {
+        "exit_code": true,
+        "status": true,
+        "reason": true,
+        "records": true,
+        "scope": true,
+        "source_integrity": true,
+        "cleanup": true,
+        "uploads": true,
+        "fresh_results": true,
+        "byte_accounting": true,
+        "denial_logged": true,
+        "denial_reason": true
+      }
+    },
+    {
+      "scenario": "permission_limit",
+      "cli_options": [
+        "--allowed-accounts",
+        "1024,2088"
+      ],
+      "status": "passed",
+      "wall_s": 16.405073083005846,
+      "exit_code": 1,
+      "report": {
+        "mode": "archil dynamic",
+        "status": "policy_denied",
+        "reason": "account_not_authorized",
+        "target": 1024,
+        "stages": [
+          {
+            "round": 1,
+            "scope": [
+              1024
+            ],
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "completed",
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 2088,
+              "evidence_transaction_ids": [
+                100001
+              ],
+              "reason": "Follow a high-value outgoing transfer from the current scope"
+            }
+          },
+          {
+            "round": 2,
+            "scope": [
+              1024,
+              2088
+            ],
+            "records": 41,
+            "payload_bytes": 3101,
+            "status": "completed",
+            "action": {
+              "action": "request_data",
+              "table": "transactions",
+              "account": 3000,
+              "evidence_transaction_ids": [
+                100002
+              ],
+              "reason": "Follow a high-value outgoing transfer from the current scope"
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "round": 1,
+            "account": 2088,
+            "table": "transactions",
+            "approved": true,
+            "depth": 1,
+            "reason": "authorized_evidence"
+          },
+          {
+            "round": 2,
+            "account": 3000,
+            "table": "transactions",
+            "approved": false,
+            "reason": "account_not_authorized"
+          }
+        ],
+        "findings": null,
+        "baseline_match": null,
+        "scope": [
+          1024,
+          2088
+        ],
+        "depths": {
+          "1024": 0,
+          "2088": 1
+        },
+        "budget": {
+          "limits": {
+            "max_rounds": 5,
+            "max_accounts": 10,
+            "max_records": 5000,
+            "max_payload_bytes": 5000000,
+            "max_runtime_seconds": 120,
+            "max_depth": 3
+          },
+          "rounds_used": 2,
+          "payload_bytes_used": 4729,
+          "records_exposed": 41,
+          "elapsed_seconds": 12.073512957984349,
+          "remaining_seconds": 107.92648608301533
+        },
+        "cleanup": {
+          "verified": true,
+          "status": "deleted_verified_404"
+        },
+        "source_unchanged": true
+      },
+      "backend_evidence": {
+        "cleanup_status": "deleted_verified_404",
+        "unique_result_count": 2,
+        "executions": [
+          {
+            "records": 21,
+            "payload_bytes": 1628,
+            "status": "result_validated",
+            "exit_code": 0
+          },
+          {
+            "records": 41,
+            "payload_bytes": 3101,
+            "status": "result_validated",
+            "exit_code": 0
+          }
+        ]
+      },
+      "checks": {
+        "exit_code": true,
+        "status": true,
+        "reason": true,
+        "records": true,
+        "scope": true,
+        "source_integrity": true,
+        "cleanup": true,
+        "uploads": true,
+        "fresh_results": true,
+        "byte_accounting": true,
+        "denial_logged": true,
+        "denial_reason": true
+      }
+    }
+  ],
+  "status": "passed",
+  "limitations": [
+    "Six functional worker executions, not a repeated latency benchmark.",
+    "Remote cancellation after a controller timeout is not tested by these scenarios.",
+    "Actual billed usage and cost were not retrieved.",
+    "Earlier retained demo disks are outside this run and remain untouched."
+  ],
+  "worker_executions": 6,
+  "disks_deleted_verified": 3,
+  "finished_at_utc": "2026-12-14T15:39:52.314501+00:00"
+}

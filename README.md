@@ -36,7 +36,7 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | Synthetic relational source database | Implemented: SQLite |
 | Request planner | Implemented: bounded deterministic parser for a single task type |
 | Policy-controlled row and column selection | Implemented: demo-specific grants, parameterised SQL |
-| Adaptive expansion | Implemented: one evidence-driven follow-up |
+| Adaptive expansion | Phase 2: one follow-up; Phase 3.1/3.2: budget-controlled multi-hop mode, locally and cloud verified |
 | Local worker and baseline check | Implemented and tested; not a security sandbox |
 | Archil disk + fresh serverless microVM per stage | Live two-round demo verified with Archil SDK 0.27.0; results match local SQL baselines |
 | LLM structured planning and general data discovery | Planned |
@@ -71,6 +71,19 @@ python microscope.py --rows 100000 --out report.json
 ```
 
 The CLI creates a temporary seeded database, opens it read-only for the investigation, materialises a JSON subset, executes the worker twice, compares results with independent SQL aggregates and checks the source-file digest. Temporary local files are removed after execution. `examples/example-report.json` is a real local run included with the repository; timings vary by host. No production records or external services are used locally.
+
+### Phase 3.1 / 3.2 — Budget-controlled dynamic execution
+
+```bash
+python3 microscope.py --dynamic --rows 100000 --out report.json
+python3 microscope.py --dynamic --max-rounds 1 --out report.json
+```
+
+The new opt-in mode follows multiple approved hops, validates structured worker actions against source evidence, and enforces round, account, record, cumulative input-byte, runtime, and depth budgets **before export**. Default trusted grants are `1024,2088,3000`; they can be set by the operator using `--allowed-accounts`. A transfer alone never grants access. The deterministic worker can finish in one round or continue across several; denials and escalation stop the run with a report and nonzero exit code.
+
+The 100,000-row local and cloud demonstrations finish in three rounds with 21, 41, and 61 visible records, matching independent SQL totals. See [the local example](examples/dynamic-report.json), [the three live cloud scenarios](benchmarks/results/phase3/README.md), and [the protocol, budget semantics, and timeout limitations](core/README.md). Cloud validation also confirms round-budget and account-permission stops before the next export, with cleanup verified for all three new task disks. Each cloud result uses a unique execution path and a matching ID to reject stale output. Remote cancellation after a timeout and actual billing remain unverified. LLM planning and adaptive resource allocation are not part of 3.1/3.2.
+
+Commands without `--dynamic` retain the Phase 2 behavior. Existing historical JSON and Git tags remain unchanged.
 
 Cloud commands share the same configuration loader: explicit environment variables take priority over the project-root `.env`. Copy `.env.example` to `.env` and insert your key locally, or use the terminal prompts below. The local demo does not load cloud credentials. No command executes shell code from `.env`.
 
@@ -148,6 +161,10 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 
 ### Phase 3 — Agentic orchestration
 
+- [x] 3.1: immutable workspace budget, explicit permissions, and independent evidence checks
+- [x] 3.2: bounded dynamic loop, structured actions, multi-hop deterministic discovery, local timeout enforcement
+- [x] Live-validate dynamic Archil completion, round/permission enforcement, and owned-disk cleanup (six executions)
+- [ ] Live-validate remote cancellation and deadline behavior under faults; retrieve actual billed usage
 - [ ] Add an optional LLM planner returning validated JSON: task type, entity IDs, field set, time window, tool profile, justification
 - [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
 - [ ] Replace demo-specific grant with an authenticated principal and explicit task policy
@@ -218,6 +235,15 @@ These comparisons are based on public repository READMEs, not independent compet
 microscope.py                 Controller, broker, and cloud adapter
 worker.py                     Bounded investigation worker
 configuration.py              Shared environment/.env loading
+core/
+    budget.py                 Immutable limits and controller-owned usage
+    policy.py                 Action schemas, grants, and evidence validation
+    broker.py                 Budget-checked read-only snapshots
+    orchestrator.py           Bounded dynamic execution and verification
+    README.md                 Dynamic protocol and budget definitions
+infrastructure/
+    local_backend.py          Timeout-enforced trusted subprocess worker
+    archil_backend.py         Bounded SDK helper and owned-disk cleanup
 benchmarks/
     __init__.py               Import-safe experiment package
     test_archil.py            Opt-in functional cloud smoke test
@@ -232,10 +258,14 @@ benchmarks/
     results/                  Historical redacted evidence
 examples/
     example-report.json       Actual local execution evidence
+    dynamic-report.json       Actual three-round local execution evidence
 tests/
     test_core.py              Offline investigation regression tests
     test_cloud_tools.py       Offline cleanup and redaction tests
     test_configuration.py     Offline configuration and source-hash tests
+    test_budget.py            Budget validation and exact boundaries
+    test_dynamic.py           Multi-hop and malicious-action scenarios
+    test_backends.py          Process timeouts and offline Archil contracts
 .env.example                  Credential-free settings template
 .gitignore                    Sensitive/generated file exclusions
 requirements-cloud.txt        Pinned optional SDK
