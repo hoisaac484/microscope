@@ -46,7 +46,7 @@ def main():
     args = parser.parse_args()
     now = datetime.now(timezone.utc)
     run_id = now.strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
-    path = Path(args.out) if args.out else ROOT / 'benchmarks/results/phase3' / f'offline-{run_id}.json'
+    path = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'offline-{run_id}.json'
     if path.exists():
         parser.error('Evidence path already exists')
     evidence = {'experiment': 'Full offline regression suite', 'started_at_utc': now.isoformat(),

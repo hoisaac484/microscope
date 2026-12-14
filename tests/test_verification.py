@@ -7,17 +7,17 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agents.decision_agent import LLMDecisionProvider
-from agents.deterministic import DeterministicProvider
-from core.broker import ScopedBroker
-from core.budget import BudgetManager, WorkspaceBudget
-from core.orchestrator import run_workspace
-from core.policy import InvalidAction, PermissionPolicy
-from core.verification import verify_observation
-from examples.scenarios import seed_scenario
+from demo.strategies.llm import LLMDecisionProvider
+from demo.strategies.deterministic import DeterministicProvider
+from demo.broker import ScopedBroker
+from microscope.budget import BudgetManager, WorkspaceBudget
+from microscope.orchestrator import run_workspace
+from microscope.policy import InvalidAction, PermissionPolicy
+from microscope.verification import verify_observation
+from demo.scenarios import seed_scenario
 from test_decision_agent import Observations, expand, finish
 from test_task_planner import ScriptedClient
-from worker import summarize
+from demo.worker import summarize
 
 
 class TestObservationVerification(unittest.TestCase):
@@ -36,7 +36,7 @@ class TestObservationVerification(unittest.TestCase):
                                   self.data, self.broker, mode)
 
     def test_targeted_never_repeats_worker_computation(self):
-        with patch('worker.summarize', side_effect=AssertionError('must not recompute')):
+        with patch('demo.worker.summarize', side_effect=AssertionError('must not recompute')):
             coverage = self.verify()
         self.assertFalse(coverage['full_recomputation'])
         self.assertEqual(coverage['evidence_ids_checked'], 30)
@@ -48,7 +48,7 @@ class TestObservationVerification(unittest.TestCase):
         omitted['edges'] = []
         with self.assertRaisesRegex(InvalidAction, 'observation_mismatch'):
             self.verify(omitted, mode='strict')
-        with patch('worker.summarize', wraps=summarize) as compute:
+        with patch('demo.worker.summarize', wraps=summarize) as compute:
             coverage = self.verify(mode='strict')
         compute.assert_called_once()
         self.assertTrue(coverage['full_recomputation'])
@@ -124,7 +124,7 @@ class TestObservationVerification(unittest.TestCase):
             return observation
         client = ScriptedClient([finish])
         backend = Observations(omit)
-        with patch('worker.summarize', side_effect=AssertionError('controller recomputation')):
+        with patch('demo.worker.summarize', side_effect=AssertionError('controller recomputation')):
             report = run_workspace(self.path, provider=LLMDecisionProvider(client),
                                    backend=backend, verification='targeted')
         self.assertEqual(report['status'], 'completed')

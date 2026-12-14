@@ -2,7 +2,7 @@
 
 import unittest
 
-from core.budget import BudgetExceeded, BudgetManager, WorkspaceBudget
+from microscope.budget import BudgetExceeded, BudgetManager, WorkspaceBudget
 
 
 class TestWorkspaceBudget(unittest.TestCase):

@@ -4,12 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agents.decision_agent import LLMDecisionProvider
-from agents.resource_planner import ResourceLimits, ResourcePlanner
-from core.orchestrator import run_workspace
-from core.policy import PermissionPolicy
-from examples.scenarios import seed_scenario
-from infrastructure.local_backend import LocalBackend
+from demo.strategies.llm import LLMDecisionProvider
+from microscope.resource_planner import ResourceLimits, ResourcePlanner
+from microscope.orchestrator import run_workspace
+from microscope.policy import PermissionPolicy
+from demo.scenarios import seed_scenario
+from microscope.backends.local import LocalBackend
 from test_decision_agent import Observations, expand, finish
 from test_task_planner import ScriptedClient
 

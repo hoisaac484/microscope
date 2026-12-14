@@ -13,7 +13,7 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 from pathlib import Path
 
-from configuration import load_archil_environment
+from microscope.configuration import load_archil_environment
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -28,7 +28,7 @@ def load_sdk():
 def source_hashes():
     """Hash explicit source directories using project-relative path identifiers."""
     paths = set(ROOT.glob('*.py'))
-    for directory in ('benchmarks', 'core', 'infrastructure', 'agents', 'examples', 'tests'):
+    for directory in ('benchmarks', 'microscope', 'demo', 'tests'):
         paths.update((ROOT / directory).rglob('*.py'))
     return {
         path.relative_to(ROOT).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
@@ -164,6 +164,8 @@ def execute(disk, command, cpus=1, memory_mib=2048, deny_network=True):
 
 def run_experiment(name, output, operation):
     """Always save partial evidence and attempt cleanup when an experiment fails."""
+    if Path(output).exists():
+        raise ValueError('Choose a new output path; existing evidence cannot be overwritten')
     archil = load_sdk()
     report = metadata(name)
     pool = DiskPool(archil, report)

@@ -1,0 +1,47 @@
+{
+  "archive_tag": "v0.3.0",
+  "archive_revision": "fadc3b625e0996d3b66f96a9f62cc9513d322bbd",
+  "note": "Selected historical artifacts are byte-identical. All previous reports, including failures, remain in the archive tag. Historical source hashes refer to original paths and revisions, not the release layout.",
+  "artifacts": {
+    "source-sizes.json": {
+      "original_path": "benchmarks/results/source-sizes.json",
+      "recorded_in_commit": "5c1ce4782ec29acd69f498c0d5d1b0ab0361f1cd",
+      "sha256": "84ec19d1e2da54389729a86dc4766e4d132529fc19fa70fdb9ee9f86d436fcd2"
+    },
+    "isolation.json": {
+      "original_path": "benchmarks/results/isolation.json",
+      "recorded_in_commit": "5c1ce4782ec29acd69f498c0d5d1b0ab0361f1cd",
+      "sha256": "f3a3676d95f8420da06f8a07d8edce9bc81159325162b2ec30f66221342f8517"
+    },
+    "resources.json": {
+      "original_path": "benchmarks/results/resources.json",
+      "recorded_in_commit": "5c1ce4782ec29acd69f498c0d5d1b0ab0361f1cd",
+      "sha256": "ca8b159ad7a07270c5254029c80d013dd19088d3af5e704be22849313f84a325"
+    },
+    "dynamic-cloud.json": {
+      "original_path": "benchmarks/results/phase3/dynamic-20261214T153854Z-a24e72f8.json",
+      "recorded_in_commit": "95caf18e07432d48c6bec65d9eeb9876e6fcc7d7",
+      "sha256": "9e44a53449903fa4cb3fd632773b2497d050bbd89ada2d6075969dcfd78df225"
+    },
+    "agent-cloud.json": {
+      "original_path": "benchmarks/results/phase3/agent-20261214T165017Z-5a5e957f.json",
+      "recorded_in_commit": "e77c41be82196b86b33822a85eb76ce948275fe3",
+      "sha256": "92072880a2663a0aa4ddc43c0c40ff26aa4928b42e3e2f6a9df9759eb85ce171"
+    },
+    "adaptive-cloud.json": {
+      "original_path": "benchmarks/results/phase3/resource-cloud-20261214T171515Z-c0c12fe4.json",
+      "recorded_in_commit": "ad68b3817747360e49c0199d01369d0e6b77190d",
+      "sha256": "b5c8a72f08eb6130268eee0df8e2d97167ca513024ef62e1533bf89d50664619"
+    },
+    "strategy-evaluation.json": {
+      "original_path": "benchmarks/results/phase3/evaluation-20261214T174510Z-deef06cb.json",
+      "recorded_in_commit": "fadc3b625e0996d3b66f96a9f62cc9513d322bbd",
+      "sha256": "15de6ce285d582a2d04c74425e9d2014373fac162defa49e1f8c5dbb4041f701"
+    },
+    "offline-tests.json": {
+      "original_path": "benchmarks/results/phase3/offline-20261214T174449Z-edc94138.json",
+      "recorded_in_commit": "fadc3b625e0996d3b66f96a9f62cc9513d322bbd",
+      "sha256": "9e19f955fa5118389ab524c4304cd1d53b12b4a8cbc49fd97bad590101fb859c"
+    }
+  }
+}

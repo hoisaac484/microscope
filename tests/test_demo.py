@@ -1,0 +1,154 @@
+"""Release entry points, optional credentials, and truthful historical replay."""
+
+import io
+import json
+import os
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from pathlib import Path
+from unittest.mock import patch
+
+from demo.run import ROOT, main
+from microscope.backends.local import LocalBackend
+from test_decision_agent import finish
+from test_task_planner import ScriptedClient, ready_plan
+
+
+class TestDemoCLI(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory()
+        self.addCleanup(self.directory.cleanup)
+        self.output = Path(self.directory.name) / 'result.json'
+
+    def invoke(self, *options):
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            code = main([*options, '--out', str(self.output)])
+        return code, json.loads(self.output.read_text())
+
+    def test_default_aggregate_local_needs_neither_keys_nor_optional_modules(self):
+        with patch.dict('sys.modules', {'archil': None, 'demo.strategies.llm_client': None}), \
+             patch('microscope.configuration.load_settings', side_effect=AssertionError('unexpected configuration load')):
+            code, report = self.invoke()
+        self.assertEqual(code, 0)
+        self.assertEqual(report['agent'], 'aggregate')
+        self.assertEqual(report['execution_environment'], 'local_simulation')
+        self.assertEqual(report['verification_mode'], 'strict')
+        self.assertEqual(report['resource_planning']['mode'], 'adaptive')
+        self.assertEqual(report['scope'], [1024, 2088, 3000])
+        self.assertTrue(report['baseline_match'])
+        self.assertTrue(report['source_unchanged'])
+        self.assertTrue(report['cleanup']['verified'])
+        self.assertNotIn('llm_calls', report)
+
+    def test_cloud_selection_is_independent_of_model_configuration(self):
+        with patch.dict('sys.modules', {'demo.strategies.llm_client': None}), \
+             patch('microscope.configuration.load_archil_environment') as configure, \
+             patch('microscope.backends.archil.ArchilBackend', side_effect=lambda **kw: LocalBackend(**kw)):
+            code, report = self.invoke('--cloud', '--scenario', 'repeated-small')
+        configure.assert_called_once_with()
+        self.assertEqual(code, 0)
+        self.assertEqual(report['agent'], 'aggregate')
+        self.assertEqual(report['verification_mode'], 'targeted')
+        self.assertEqual(report['execution_environment'], 'archil_cloud')
+        self.assertNotIn('llm_calls', report)
+
+    def test_cloud_missing_key_fails_before_backend_creation(self):
+        with patch.dict(os.environ, {'ARCHIL_API_KEY': ''}), \
+             patch('microscope.configuration.ROOT', Path(self.directory.name)), \
+             patch('microscope.backends.archil.ArchilBackend') as backend:
+            with self.assertRaises(SystemExit) as error:
+                self.invoke('--cloud')
+        self.assertEqual(error.exception.code, 2)
+        backend.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_llm_configuration_is_only_loaded_on_opt_in(self):
+        client = ScriptedClient([{'plan': ready_plan()}, finish])
+        with patch('demo.strategies.llm_client.load_llm_settings', return_value={}) as configure, \
+             patch('demo.strategies.llm_client.LLMClient', return_value=client):
+            code, report = self.invoke('--agent', 'llm', '--scenario', 'simple')
+        configure.assert_called_once_with()
+        self.assertEqual(code, 0)
+        self.assertEqual(report['agent'], 'llm')
+        self.assertEqual(len(report['llm_calls']), 2)
+        self.assertTrue(report['llm_calls'][0]['validation']['accepted'])
+
+    def test_missing_llm_key_fails_without_worker_or_fallback(self):
+        with patch.dict(os.environ, {'OPENAI_API_KEY': '', 'OPENAI_MODEL': ''}), \
+             patch('microscope.configuration.ROOT', Path(self.directory.name)), \
+             patch.object(LocalBackend, 'run') as run:
+            with self.assertRaises(SystemExit) as error:
+                self.invoke('--agent', 'llm')
+        self.assertEqual(error.exception.code, 2)
+        run.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_unsupported_llm_plan_does_not_become_rule_based_execution(self):
+        client = ScriptedClient([{'plan': {**ready_plan(), 'status': 'unsupported', 'target': None}}])
+        with patch('demo.strategies.llm_client.load_llm_settings', return_value={}), \
+             patch('demo.strategies.llm_client.LLMClient', return_value=client):
+            code, report = self.invoke('--agent', 'llm', '--scenario', 'simple')
+        self.assertEqual(code, 1)
+        self.assertEqual(report['status'], 'escalated')
+        self.assertEqual(report['agent'], 'llm')
+        self.assertEqual(report['stages'], [])
+        self.assertTrue(report['cleanup']['verified'])
+
+    def test_replay_reads_exact_historical_evidence_without_credentials_or_execution(self):
+        with patch('demo.run.execute', side_effect=AssertionError('replay executed a task')), \
+             patch('microscope.configuration.load_settings', side_effect=AssertionError('replay loaded credentials')):
+            code, report = self.invoke('--replay', 'adaptive-cloud')
+        self.assertEqual(code, 0)
+        self.assertFalse(report['executed'])
+        self.assertEqual(report['mode'], 'historical replay')
+        original = json.loads((ROOT / 'benchmarks/results/adaptive-cloud.json').read_text())
+        self.assertEqual(report['recorded_evidence'], original)
+        self.assertIn('recorded_in_commit', report['provenance'])
+
+    def test_replay_rejects_invented_execution_settings(self):
+        for options in (('--cloud',), ('--agent', 'aggregate'), ('--rows', '1000'),
+                        ('--verification', 'targeted'), ('--resource-policy', 'adaptive')):
+            with self.subTest(options=options), self.assertRaises(SystemExit) as error:
+                self.invoke('--replay', 'adaptive-cloud', *options)
+            self.assertEqual(error.exception.code, 2)
+
+    def test_replay_rejects_modified_historical_bytes(self):
+        directory = Path(self.directory.name) / 'benchmarks/results'
+        directory.mkdir(parents=True)
+        catalog = json.loads((ROOT / 'benchmarks/results/index.json').read_text())
+        (directory / 'index.json').write_text(json.dumps(catalog))
+        (directory / 'adaptive-cloud.json').write_text('{"fabricated": true}')
+        with patch('demo.run.ROOT', Path(self.directory.name)), patch('demo.run.execute') as execute:
+            with self.assertRaisesRegex(ValueError, 'provenance checksum'):
+                self.invoke('--replay', 'adaptive-cloud')
+        execute.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_outputs_cannot_overwrite_curated_evidence(self):
+        with patch('demo.run.execute') as execute, redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as error:
+                main(['--out', str(ROOT / 'benchmarks/results/source-sizes.json')])
+        self.assertEqual(error.exception.code, 2)
+        execute.assert_not_called()
+
+    def test_rule_based_request_and_rows_are_validated_before_execution(self):
+        for options in (('--rows', '-1'), ('--rows', '1', '--scenario', 'simple'),
+                        ('--request', 'delete all records')):
+            with self.subTest(options=options), patch.object(LocalBackend, 'run') as run:
+                with self.assertRaises(SystemExit) as error:
+                    self.invoke(*options)
+                self.assertEqual(error.exception.code, 2)
+                run.assert_not_called()
+
+    def test_explicit_historical_strategy_and_verification_overrides_remain_available(self):
+        code, report = self.invoke('--agent', 'deterministic', '--scenario', 'repeated-small',
+                                   '--verification', 'targeted', '--resource-policy', 'fixed')
+        self.assertEqual(code, 0)
+        self.assertEqual(report['scope'], [1024])
+        self.assertEqual(report['verification_mode'], 'targeted')
+        self.assertEqual(report['resource_planning']['mode'], 'fixed')
+
+
+if __name__ == '__main__':
+    unittest.main()

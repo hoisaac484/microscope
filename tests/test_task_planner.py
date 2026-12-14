@@ -1,4 +1,4 @@
-"""Structured planning, transport failure handling, and local configuration."""
+"""Structured planning, transport failure handling, and local microscope.configuration."""
 
 import copy
 import io
@@ -13,14 +13,14 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from agents.llm_client import LLMClient, LLMError, NoRedirect, load_llm_settings, transport
-from agents.task_planner import TaskPlanner, validate_plan
-from agents.prompts import FIELDS, PLAN_SCHEMA
-from core.budget import WorkspaceBudget
-from core.orchestrator import run_workspace
-from core.policy import InvalidAction
-from infrastructure.local_backend import BackendTimeout
-from examples.scenarios import seed_scenario
+from demo.strategies.llm_client import LLMClient, LLMError, NoRedirect, load_llm_settings, transport
+from demo.task_planner import TaskPlanner, validate_plan
+from demo.prompts import FIELDS, PLAN_SCHEMA
+from microscope.budget import WorkspaceBudget
+from microscope.orchestrator import run_workspace
+from microscope.policy import InvalidAction
+from microscope.backends.local import BackendTimeout
+from demo.scenarios import seed_scenario
 
 
 def ready_plan(target=1024):
@@ -180,7 +180,7 @@ class TestLLMClient(unittest.TestCase):
 
     def test_json_schema_request_secret_location_and_usage(self):
         client = LLMClient(self.settings())
-        with patch('agents.llm_client.subprocess.run', return_value=self.response()) as run:
+        with patch('demo.strategies.llm_client.subprocess.run', return_value=self.response()) as run:
             self.assertEqual(client.complete('test', 'JSON only', {'approved_scope': [1024]}, {}, 5), {})
         args, kwargs = run.call_args
         self.assertNotIn('test-private-key', str(args))
@@ -198,7 +198,7 @@ class TestLLMClient(unittest.TestCase):
                                  (self.response('{"a":NaN}'), 'llm_invalid_response')):
             with self.subTest(reason=reason):
                 client = LLMClient(self.settings())
-                with patch('agents.llm_client.subprocess.run', return_value=response) as run:
+                with patch('demo.strategies.llm_client.subprocess.run', return_value=response) as run:
                     with self.assertRaisesRegex(LLMError, reason):
                         client.complete('test', 'JSON', {}, {}, 5)
                 self.assertEqual(run.call_count, 1)
@@ -206,7 +206,7 @@ class TestLLMClient(unittest.TestCase):
 
     def test_hard_timeout_and_call_limit(self):
         client = LLMClient(self.settings(), max_calls=1)
-        with patch('agents.llm_client.subprocess.run', side_effect=subprocess.TimeoutExpired('helper', 1)):
+        with patch('demo.strategies.llm_client.subprocess.run', side_effect=subprocess.TimeoutExpired('helper', 1)):
             with self.assertRaises(BackendTimeout):
                 client.complete('test', 'JSON', {}, {}, 1)
         with self.assertRaisesRegex(LLMError, 'llm_call_limit_reached'):
@@ -215,7 +215,7 @@ class TestLLMClient(unittest.TestCase):
 
     def test_context_limit_before_network(self):
         client = LLMClient(self.settings())
-        with patch('agents.llm_client.subprocess.run') as run:
+        with patch('demo.strategies.llm_client.subprocess.run') as run:
             with self.assertRaisesRegex(LLMError, 'llm_context_too_large'):
                 client.complete('test', 'JSON', {'large': 'x' * 65536}, {}, 1)
             run.assert_not_called()
@@ -225,7 +225,7 @@ class TestLLMClient(unittest.TestCase):
 
     def test_http_error_body_not_exposed(self):
         import urllib.error
-        with patch('agents.llm_client.urllib.request.build_opener') as opener:
+        with patch('demo.strategies.llm_client.urllib.request.build_opener') as opener:
             opener.return_value.open.side_effect = urllib.error.HTTPError(
                 'https://provider.example', 401, 'test-private-key', {}, None)
             packet = transport({'settings': self.settings(), 'body': {}, 'timeout': 1})
@@ -237,7 +237,7 @@ class TestLLMClient(unittest.TestCase):
             with self.subTest(code=code):
                 body = io.BytesIO(json.dumps({'error': {'code': code,
                                                        'message': 'test-private-key'}}).encode())
-                with patch('agents.llm_client.urllib.request.build_opener') as opener:
+                with patch('demo.strategies.llm_client.urllib.request.build_opener') as opener:
                     opener.return_value.open.side_effect = urllib.error.HTTPError(
                         'https://provider.example', 404, 'Not Found', {}, body)
                     packet = transport({'settings': self.settings(), 'body': {}, 'timeout': 1})
@@ -251,7 +251,7 @@ class TestLLMClient(unittest.TestCase):
             'ok': False, 'error': 'llm_http_error', 'http_status': 404,
             'provider_error_code': 'model_not_found'}).encode())
         client = LLMClient(self.settings())
-        with patch('agents.llm_client.subprocess.run', return_value=response) as run:
+        with patch('demo.strategies.llm_client.subprocess.run', return_value=response) as run:
             with self.assertRaisesRegex(LLMError, 'llm_http_error'):
                 client.complete('test', 'JSON', {}, {}, 5)
             self.assertEqual(run.call_count, 1)

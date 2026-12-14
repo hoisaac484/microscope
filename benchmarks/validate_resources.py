@@ -13,7 +13,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents.llm_client import load_llm_settings
+from demo.strategies.llm_client import load_llm_settings
 from .cloud_test_support import ROOT, load_sdk, metadata, redacted, save_report
 
 
@@ -83,7 +83,7 @@ def main():
     parser.add_argument('--out', help='New evidence path; existing reports cannot be overwritten')
     args = parser.parse_args()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
-    output = Path(args.out) if args.out else ROOT / 'benchmarks/results/phase3' / f'resource-cloud-{run_id}.json'
+    output = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'resource-cloud-{run_id}.json'
     if output.exists():
         parser.error('--out must not overwrite existing evidence')
     load_llm_settings()
@@ -103,7 +103,7 @@ def main():
             name = 'allocation_denial' if limited else 'llm_adaptive'
             print('Running: ' + name, flush=True)
             path = private / (name + '.json')
-            command = [sys.executable, str(ROOT / 'microscope.py'), '--dynamic', '--cloud',
+            command = [sys.executable, '-m', 'demo.run', '--cloud',
                        '--agent', 'deterministic' if limited else 'llm',
                        '--verification', 'targeted', '--resource-policy', 'adaptive', '--out', str(path)]
             if limited:

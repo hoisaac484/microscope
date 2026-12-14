@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from benchmarks.cloud_test_support import source_hashes
-from configuration import load_archil_environment
+from microscope.configuration import load_archil_environment
 
 
 class TestConfiguration(unittest.TestCase):
@@ -50,8 +50,8 @@ class TestConfiguration(unittest.TestCase):
     def test_hashes_cover_explicit_directories_with_relative_identifiers(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            for name in ('microscope.py', 'benchmarks/probe.py', 'core/budget.py',
-                         'infrastructure/local_backend.py', 'agents/prompts.py', 'examples/scenarios.py',
+            for name in ('demo/run.py', 'benchmarks/probe.py', 'microscope/budget.py',
+                         'microscope/backends/local.py', 'demo/prompts.py', 'demo/scenarios.py',
                          'tests/probe.py', '.venv/private.py'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -59,8 +59,8 @@ class TestConfiguration(unittest.TestCase):
             with patch('benchmarks.cloud_test_support.ROOT', root):
                 fingerprints = source_hashes()
             self.assertEqual(set(fingerprints), {
-                'microscope.py', 'benchmarks/probe.py', 'core/budget.py',
-                'infrastructure/local_backend.py', 'agents/prompts.py', 'examples/scenarios.py', 'tests/probe.py',
+                'demo/run.py', 'benchmarks/probe.py', 'microscope/budget.py',
+                'microscope/backends/local.py', 'demo/prompts.py', 'demo/scenarios.py', 'tests/probe.py',
             })
 
 

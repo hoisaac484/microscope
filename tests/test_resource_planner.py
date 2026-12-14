@@ -5,13 +5,13 @@ import unittest
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
-from agents.decision_agent import LLMDecisionProvider
-from agents.deterministic import DeterministicProvider
-from agents.resource_planner import ComputeProfile, ResourceLimits, ResourcePlanner, MIB
-from core.budget import BudgetExceeded
-from core.orchestrator import run_workspace
-from examples.scenarios import seed_scenario
-from infrastructure.local_backend import BackendError, LocalBackend
+from demo.strategies.llm import LLMDecisionProvider
+from demo.strategies.deterministic import DeterministicProvider
+from microscope.resource_planner import ComputeProfile, ResourceLimits, ResourcePlanner, MIB
+from microscope.budget import BudgetExceeded
+from microscope.orchestrator import run_workspace
+from demo.scenarios import seed_scenario
+from microscope.backends.local import BackendError, LocalBackend
 from test_decision_agent import Observations, expand, finish
 from test_task_planner import ScriptedClient
 

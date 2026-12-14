@@ -70,7 +70,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repetitions', type=int, default=3)
     parser.add_argument('--records', type=int, default=100000)
-    parser.add_argument('--out', default=str(ROOT / 'benchmarks/results/resources.json'))
+    parser.add_argument('--out', default=str(ROOT / 'benchmarks/runs/resources.json'))
     args = parser.parse_args()
     if args.repetitions < 1 or args.records < 1:
         parser.error('--repetitions and --records must be positive')

@@ -7,17 +7,17 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agents.decision_agent import LLMDecisionProvider
-from agents.deterministic import DeterministicProvider
-from agents.llm_client import LLMError
-from agents.task_planner import TaskPlanner
-from agents.prompts import decision_schema
-from core.budget import WorkspaceBudget
-from core.orchestrator import run_workspace
-from core.policy import InvalidAction, PermissionPolicy, validate_action
-from examples.scenarios import seed_scenario
-from infrastructure.local_backend import LocalBackend
-from worker import summarize
+from demo.strategies.llm import LLMDecisionProvider
+from demo.strategies.deterministic import DeterministicProvider
+from demo.strategies.llm_client import LLMError
+from demo.task_planner import TaskPlanner
+from demo.prompts import decision_schema
+from microscope.budget import WorkspaceBudget
+from microscope.orchestrator import run_workspace
+from microscope.policy import InvalidAction, PermissionPolicy, validate_action
+from demo.scenarios import seed_scenario
+from microscope.backends.local import LocalBackend
+from demo.worker import summarize
 from test_task_planner import ScriptedClient, ready_plan
 
 

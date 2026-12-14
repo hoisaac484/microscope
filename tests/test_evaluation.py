@@ -7,13 +7,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from agents.aggregate import AggregatePaymentProvider
-from agents.deterministic import DeterministicProvider
+from demo.strategies.aggregate import AggregatePaymentProvider
+from demo.strategies.deterministic import DeterministicProvider
 from benchmarks.evaluate_strategies import evaluate, run_case
 from benchmarks.evaluation_cases import CASES, DECISION_CASES
 from benchmarks.validate_resources import check_sample
-from core.policy import validate_action
-from worker import summarize
+from microscope.policy import validate_action
+from demo.worker import summarize
 
 
 class TestEvaluation(unittest.TestCase):
@@ -40,8 +40,8 @@ class TestEvaluation(unittest.TestCase):
         self.assertFalse(result['integrity_checks']['decision_state_matches_export'])
 
     def test_fixture_connections_close_on_success_and_failure(self):
-        from examples.scenarios import seed_scenario
-        from microscope import seed
+        from demo.scenarios import seed_scenario
+        from demo.scenarios import seed
         connections = []
         original = sqlite3.connect
 

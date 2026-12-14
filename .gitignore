@@ -29,6 +29,7 @@ __pycache__/
 # Generated local reports
 /report.json
 /cloud-report.json
+benchmarks/runs/
 
 # Temporary files and private resource inventories
 *.log

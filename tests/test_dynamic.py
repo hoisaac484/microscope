@@ -7,10 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from core.budget import WorkspaceBudget
-from core.orchestrator import run_workspace
-from core.policy import PermissionPolicy
-from worker import analyze_dynamic
+from microscope.budget import WorkspaceBudget
+from microscope.orchestrator import run_workspace
+from microscope.policy import PermissionPolicy
+from demo.worker import analyze_dynamic
 
 
 def request(account, evidence, table='transactions'):

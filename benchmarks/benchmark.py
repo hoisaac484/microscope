@@ -8,7 +8,7 @@ import time
 from pathlib import Path
 from unittest.mock import patch
 
-import microscope
+from benchmarks import legacy as microscope
 from .cloud_test_support import ROOT, execute, run_experiment, summary
 
 
@@ -32,7 +32,7 @@ class MeasuredCloud:
         measurement['payload_sha256'] = hashlib.sha256(payload).hexdigest()
         started = time.perf_counter()
         self.disk.put_object('data.json', payload)
-        self.disk.put_object('worker.py', (ROOT / 'worker.py').read_bytes())
+        self.disk.put_object('worker.py', (ROOT / 'demo' / 'worker.py').read_bytes())
         self.disk.put_object('benchmark_probe.py', (ROOT / 'benchmarks' / 'benchmark_probe.py').read_bytes())
         measurement['upload_s'] = time.perf_counter() - started
 
@@ -109,7 +109,7 @@ def experiment(pool, report, repetitions):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--repetitions', type=int, default=3)
-    parser.add_argument('--out', default=str(ROOT / 'benchmarks/results/source-sizes.json'))
+    parser.add_argument('--out', default=str(ROOT / 'benchmarks/runs/source-sizes.json'))
     args = parser.parse_args()
     if args.repetitions < 1:
         parser.error('--repetitions must be positive')

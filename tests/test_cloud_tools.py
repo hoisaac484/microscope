@@ -12,7 +12,19 @@ from unittest.mock import patch
 
 from benchmarks import cloud_test_support as support
 from benchmarks.benchmark_resources import make_dataset
-from worker import analyze
+from demo.worker import analyze
+
+
+class TestEvidencePreservation(unittest.TestCase):
+    def test_existing_experiment_output_is_rejected_before_loading_cloud(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'historical.json'
+            path.write_text('{"original":true}')
+            with patch.object(support, 'load_sdk') as load:
+                with self.assertRaisesRegex(ValueError, 'cannot be overwritten'):
+                    support.run_experiment('test', path, lambda pool, report: None)
+            load.assert_not_called()
+            self.assertEqual(path.read_text(), '{"original":true}')
 
 
 class FakeError(Exception):

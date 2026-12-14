@@ -10,10 +10,10 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents.llm_client import LLMClient, load_llm_settings
-from agents.prompts import PROMPT_VERSION
-from agents.task_planner import TaskPlanner
-from core.policy import InvalidAction
+from demo.strategies.llm_client import LLMClient, load_llm_settings
+from demo.prompts import PROMPT_VERSION
+from demo.task_planner import TaskPlanner
+from microscope.policy import InvalidAction
 from .cloud_test_support import ROOT, save_report, source_hashes
 from .evaluation_cases import CASES
 
@@ -49,7 +49,7 @@ def main():
     parser.add_argument('--out', help='New evidence path; existing evidence is never overwritten')
     args = parser.parse_args()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
-    output = Path(args.out) if args.out else ROOT / 'benchmarks/results/phase3' / f'planner-{run_id}.json'
+    output = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'planner-{run_id}.json'
     if output.exists():
         parser.error('--out must not overwrite existing evidence')
     settings = load_llm_settings()

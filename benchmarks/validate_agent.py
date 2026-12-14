@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-from agents.llm_client import load_llm_settings
+from demo.strategies.llm_client import load_llm_settings
 from .cloud_test_support import ROOT, load_sdk, metadata, save_report, source_hashes
 
 OBJECTIVE = ('Investigate account 1024 for repeated small outgoing payments that aggregate '
@@ -35,7 +35,7 @@ def main():
     if not args.local_only:
         load_sdk()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
-    output = Path(args.out) if args.out else ROOT / 'benchmarks/results/phase3' / f'agent-{run_id}.json'
+    output = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'agent-{run_id}.json'
     if output.exists():
         parser.error('--out must not overwrite existing evidence')
     if args.local_only:
@@ -63,8 +63,8 @@ def main():
             report_path = private / (name + '.json')
             request = OBJECTIVE if agent == 'llm' else 'investigate customer 1024'
             verification = (args.cloud_verification or args.verification) if cloud else args.verification
-            command = [sys.executable, str(ROOT / 'microscope.py'), '--dynamic', '--agent', agent,
-                       '--verification', verification,
+            command = [sys.executable, '-m', 'demo.run', '--agent', agent,
+                       '--resource-policy', 'fixed', '--verification', verification,
                        '--scenario', 'repeated-small', '--request', request, '--out', str(report_path)]
             if cloud:
                 command.append('--cloud')

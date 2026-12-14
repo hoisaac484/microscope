@@ -62,7 +62,7 @@ def main():
     parser.add_argument('--out', help='New redacted evidence path; must not already exist')
     args = parser.parse_args()
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
-    output = Path(args.out) if args.out else ROOT / 'benchmarks/results/phase3' / f'dynamic-{run_id}.json'
+    output = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'dynamic-{run_id}.json'
     if output.exists():
         parser.error('--out must not overwrite existing evidence')
     load_sdk()
@@ -81,8 +81,8 @@ def main():
         for label, options, expected_status, reason, exit_code, records, scope in CASES:
             print(f'Running dynamic cloud scenario: {label}', flush=True)
             report_path = private / f'{label}.json'
-            command = [sys.executable, str(ROOT / 'microscope.py'), '--dynamic', '--cloud',
-                       '--verification', 'strict',
+            command = [sys.executable, '-m', 'demo.run', '--cloud',
+                       '--agent', 'deterministic', '--resource-policy', 'fixed', '--verification', 'strict',
                        '--rows', '100000', '--out', str(report_path), *options]
             sample = {'scenario': label, 'cli_options': options, 'status': 'running'}
             evidence['samples'].append(sample)

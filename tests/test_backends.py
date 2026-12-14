@@ -12,10 +12,10 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
-from infrastructure.archil_backend import ArchilBackend, execute_job, validate_result, write_private
-from infrastructure.local_backend import BackendError, BackendTimeout, LocalBackend
-from worker import analyze_dynamic, summarize
-from agents.resource_planner import ComputeProfile
+from microscope.backends.archil import ArchilBackend, execute_job, validate_result, write_private
+from microscope.backends.local import BackendError, BackendTimeout, LocalBackend
+from demo.worker import analyze_dynamic, summarize
+from microscope.resource_planner import ComputeProfile
 
 
 class FakeApiError(Exception):
@@ -80,7 +80,8 @@ class TestLocalBackend(unittest.TestCase):
     def test_timeout_really_terminates_local_process(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / 'worker.py').write_text(
+            (root / 'demo').mkdir()
+            (root / 'demo' / 'worker.py').write_text(
                 "import time\ntime.sleep(60)\n"
             )
             backend = LocalBackend()
@@ -95,8 +96,8 @@ class TestLocalBackend(unittest.TestCase):
             try:
                 # Capture the OS process directly. Python startup need not finish
                 # or write a PID file before the deadline for this test to pass.
-                with (patch('infrastructure.local_backend.ROOT', root),
-                      patch('infrastructure.local_backend.subprocess.Popen', side_effect=capture_process)):
+                with (patch('microscope.backends.local.ROOT', root),
+                      patch('microscope.backends.local.subprocess.Popen', side_effect=capture_process)):
                     with self.assertRaises(BackendTimeout):
                         backend.run(b'{}', 0.5)
                 self.assertEqual(len(processes), 1)
@@ -120,7 +121,7 @@ class TestLocalBackend(unittest.TestCase):
                 return SimpleNamespace(returncode=0)
             with patch.dict(os.environ, {'ARCHIL_API_KEY': 'offline-key', 'DATABASE_URL': 'private',
                                         'OPENAI_API_KEY': 'offline-llm-key'}):
-                with patch('infrastructure.local_backend.subprocess.run', side_effect=run):
+                with patch('microscope.backends.local.subprocess.run', side_effect=run):
                     backend.run(b'{}', 1)
         finally:
             backend.close()
@@ -156,7 +157,7 @@ class TestArchilBackend(unittest.TestCase):
 
     def test_real_worker_writes_execution_specific_envelope(self):
         execution_id = 'a' * 32
-        worker = Path(__file__).resolve().parents[1] / 'worker.py'
+        worker = Path(__file__).resolve().parents[1] / 'demo' / 'worker.py'
         subprocess.run([sys.executable, str(worker), str(self.work / 'data.json'),
                         '--dynamic', '--execution-id', execution_id], check=True, timeout=30)
         output = (self.work / f'result-{execution_id}.json').read_bytes()
@@ -217,7 +218,7 @@ class TestArchilBackend(unittest.TestCase):
         backend = ArchilBackend(compute_only=True, inventory_directory=self.work)
         try:
             backend.configure_resources(ComputeProfile('medium', 2, 4096))
-            with patch('infrastructure.archil_backend.subprocess.run', return_value=SimpleNamespace(returncode=0)):
+            with patch('microscope.backends.archil.subprocess.run', return_value=SimpleNamespace(returncode=0)):
                 backend._helper('run', 5)
             job = json.loads((backend.work / 'job.json').read_text())
             self.assertEqual(job['compute_profile'], {'name': 'medium', 'vcpu': 2, 'memory_mib': 4096})
@@ -294,7 +295,7 @@ class TestArchilBackend(unittest.TestCase):
     def test_controller_helper_timeout_returns_without_waiting_for_sdk(self):
         backend = ArchilBackend(inventory_directory=self.work)
         try:
-            with patch('infrastructure.archil_backend.subprocess.run',
+            with patch('microscope.backends.archil.subprocess.run',
                        side_effect=subprocess.TimeoutExpired('helper', 0.01)):
                 with self.assertRaises(BackendTimeout):
                     backend.run(b'{}', 0.01)

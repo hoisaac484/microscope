@@ -77,7 +77,7 @@ def experiment(pool, report):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', default=str(ROOT / 'benchmarks/results/isolation.json'))
+    parser.add_argument('--out', default=str(ROOT / 'benchmarks/runs/isolation.json'))
     args = parser.parse_args()
     return run_experiment('isolation', args.out, experiment)
 
