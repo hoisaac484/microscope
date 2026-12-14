@@ -37,9 +37,18 @@ def replay(name):
     content = path.read_bytes()
     if hashlib.sha256(content).hexdigest() != entry['sha256']:
         raise ValueError('Recorded evidence does not match its provenance checksum')
-    return {'mode': 'historical replay', 'executed': False,
+    evidence = json.loads(content)
+    report = {'mode': 'historical replay', 'executed': False,
             'notice': 'Recorded evidence only. No task, model request, or cloud execution was started.',
-            'provenance': entry, 'recorded_evidence': json.loads(content)}
+            'provenance': entry, 'recorded_evidence': evidence}
+    if name == 'release-validation':
+        # Keep the full source artifact and expose the exact recorded cloud sample.
+        samples = [sample for sample in evidence['samples']
+                   if sample.get('case') == 'default_aggregate_cloud']
+        if len(samples) != 1:
+            raise ValueError('Recorded release evidence must contain exactly one aggregate cloud sample')
+        report['selected_sample'] = samples[0]
+    return report
 
 
 def execute(args):
@@ -99,8 +108,9 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     environment = parser.add_mutually_exclusive_group()
     environment.add_argument('--cloud', action='store_true', help='Use real Archil MicroVMs (requires Archil key)')
-    environment.add_argument('--replay', choices=('dynamic-cloud', 'agent-cloud', 'adaptive-cloud'),
-                             help='Read an actual matching historical report without any API calls')
+    environment.add_argument('--replay', nargs='?', const='release-validation',
+                             choices=('release-validation', 'dynamic-cloud', 'agent-cloud', 'adaptive-cloud'),
+                             help='Read historical evidence without API calls (default: release aggregate cloud sample)')
     parser.add_argument('--agent', choices=('aggregate', 'deterministic', 'llm'),
                         help='Decision provider (default: aggregate; llm requires model configuration)')
     parser.add_argument('--request', help='Starting request (default: investigate account 1024)')

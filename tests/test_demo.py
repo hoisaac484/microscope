@@ -113,6 +113,38 @@ class TestDemoCLI(unittest.TestCase):
                 self.invoke('--replay', 'adaptive-cloud', *options)
             self.assertEqual(error.exception.code, 2)
 
+    def test_release_replay_selects_exact_cloud_sample_by_default_or_explicit_name(self):
+        original = json.loads((ROOT / 'benchmarks/results/release-validation.json').read_text())
+        selected = next(sample for sample in original['samples'] if sample['case'] == 'default_aggregate_cloud')
+        for options in (('--replay',), ('--replay', 'release-validation')):
+            with self.subTest(options=options), \
+                 patch('demo.run.execute', side_effect=AssertionError('replay executed a task')), \
+                 patch('microscope.configuration.load_settings', side_effect=AssertionError('replay loaded credentials')):
+                code, report = self.invoke(*options)
+            self.assertEqual(code, 0)
+            self.assertFalse(report['executed'])
+            self.assertEqual(report['mode'], 'historical replay')
+            self.assertEqual(report['recorded_evidence'], original)
+            self.assertEqual(report['selected_sample'], selected)
+            self.assertEqual(report['selected_sample']['report']['agent'], 'aggregate')
+            self.assertEqual(report['selected_sample']['report']['verification_mode'], 'targeted')
+
+    def test_release_replay_rejects_missing_or_ambiguous_sample(self):
+        import hashlib
+        directory = Path(self.directory.name) / 'benchmarks/results'
+        directory.mkdir(parents=True)
+        for samples in ([], [{'case': 'default_aggregate_cloud'}] * 2):
+            content = json.dumps({'samples': samples}).encode()
+            (directory / 'release-validation.json').write_bytes(content)
+            (directory / 'index.json').write_text(json.dumps({'artifacts': {'release-validation.json': {
+                'sha256': hashlib.sha256(content).hexdigest()}}}))
+            with self.subTest(samples=samples), patch('demo.run.ROOT', Path(self.directory.name)), \
+                 patch('demo.run.execute') as execute:
+                with self.assertRaisesRegex(ValueError, 'exactly one aggregate cloud sample'):
+                    self.invoke('--replay')
+            execute.assert_not_called()
+            self.assertFalse(self.output.exists())
+
     def test_replay_rejects_modified_historical_bytes(self):
         directory = Path(self.directory.name) / 'benchmarks/results'
         directory.mkdir(parents=True)

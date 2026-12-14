@@ -38,11 +38,14 @@ python -m demo.run --scenario unauthorized
 python -m demo.run --max-allocation-units 2
 
 # Inspect actual historical cloud evidence without starting any execution
-python -m demo.run --replay adaptive-cloud
+python -m demo.run --replay
 ```
 
 Replay preserves the recorded provider, settings, and results. It cannot be combined
 with execution options or presented as a new aggregate/cloud run.
+The default is `release-validation`: its unchanged `default_aggregate_cloud` sample
+is exposed as `selected_sample`, alongside the full `recorded_evidence`.
+Earlier `dynamic-cloud`, `agent-cloud`, and `adaptive-cloud` reports remain selectable.
 
 ## Optional cloud and AI integration
 

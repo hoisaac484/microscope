@@ -1,7 +1,7 @@
 {
   "archive_tag": "v0.3.0",
   "archive_revision": "fadc3b625e0996d3b66f96a9f62cc9513d322bbd",
-  "note": "Selected historical artifacts are byte-identical. All previous reports, including failures, remain in the archive tag. Historical source hashes refer to original paths and revisions, not the release layout.",
+  "note": "Selected historical artifacts are byte-identical. Earlier Phase 3 reports, including failures, remain in the archive tag; release validation is preserved in its own recorded commit. Historical source hashes refer to the recorded revisions, not necessarily the current source.",
   "artifacts": {
     "source-sizes.json": {
       "original_path": "benchmarks/results/source-sizes.json",
@@ -42,6 +42,11 @@
       "original_path": "benchmarks/results/phase3/offline-20261214T174449Z-edc94138.json",
       "recorded_in_commit": "fadc3b625e0996d3b66f96a9f62cc9513d322bbd",
       "sha256": "9e19f955fa5118389ab524c4304cd1d53b12b4a8cbc49fd97bad590101fb859c"
+    },
+    "release-validation.json": {
+      "original_path": "benchmarks/results/release-validation.json",
+      "recorded_in_commit": "dc5a7a0ca8a8f48fb09fdb9ccea66653f1f085ae",
+      "sha256": "661e3de3993486302daf2ba2eadc091267563f205cf4d4a7623bb4cd2e66ba1f"
     }
   }
 }

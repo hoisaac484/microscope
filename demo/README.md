@@ -12,8 +12,17 @@ python -m demo.run --scenario repeated-small
 python -m demo.run --cloud
 python -m demo.run --agent llm
 python -m demo.run --agent llm --cloud
-python -m demo.run --replay adaptive-cloud
+python -m demo.run --replay
+python -m demo.run --replay release-validation
 ```
+
+Both replay commands select the recorded `default_aggregate_cloud` sample from
+`release-validation.json`. The output contains the exact `selected_sample`, the
+complete `recorded_evidence`, its original revision and checksum, and `executed: false`.
+No credentials or compute are used. The recorded aggregate strategy, targeted
+verification, resource settings, and cleanup evidence are preserved. The earlier
+`dynamic-cloud`, `agent-cloud`, and `adaptive-cloud` choices remain available with
+their original providers; replay never relabels them.
 
 Execution and strategy are independent. Default execution is local simulation;
 default strategy is `aggregate`. Resource planning is adaptive. Verification is
