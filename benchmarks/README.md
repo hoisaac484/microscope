@@ -1,0 +1,88 @@
+# Phase 2 cloud experiments
+
+The investigation stays at two rounds with a 100,000-cent threshold. The scripts
+here measure the infrastructure around the original `microscope.demo()` and
+`worker.py`; they do not introduce an LLM or adaptive resource allocation.
+
+## Reproduce
+
+Install the pinned dependency in the project virtual environment. The following
+scripts accept `ARCHIL_API_KEY` and `ARCHIL_REGION` from the environment or the
+project's ignored `.env`. Only those two settings are parsed; no shell code is
+executed and the key is never passed into a worker.
+
+```bash
+.venv/bin/python -m pip install -r requirements-cloud.txt
+.venv/bin/python test_isolation.py
+.venv/bin/python benchmark.py --repetitions 3
+.venv/bin/python benchmark_resources.py --repetitions 3 --records 100000
+```
+
+These are opt-in paid cloud operations. The defaults perform 4 isolation calls,
+24 source-size calls, and 9 resource-size calls. Larger resource profiles may be
+billed as multiple calls. Actual billed units and cost are not collected.
+
+## What each experiment establishes
+
+- `test_isolation.py`: a second disk has a marker verified by its own execution.
+  The main task receives only 41 approved records and bounded probes. With the
+  same 1-vCPU/2-GiB profile, HTTPS requests are attempted before, during, and after
+  a deny-egress execution. Both hostname-based HTTPS and a pinned public IPv4
+  HTTPS route are tested. The test also attempts reads at selected source,
+  credential, and other-workspace paths, checks record fields and scope, and
+  detects exact propagation of controller secrets in environment variables.
+- `benchmark.py`: three complete two-round investigations for each of 1,000,
+  10,000, 100,000, and 1,000,000 random source rows, plus the two seeded transfers.
+  Each run uses a new disk and the unchanged SQL verifier and policy logic.
+- `benchmark_resources.py`: the same 100,000-record synthetic worker input for
+  1-vCPU/2-GiB, 2-vCPU/4-GiB, and 4-vCPU/8-GiB profiles. Order rotates across three
+  repetitions. The worker runs stage two and is checked against independent
+  arithmetic totals. This workload is separate from source database scaling.
+
+`benchmark_probe.py` wraps the original worker to collect its elapsed time,
+process peak RSS, observed CPUs, CPU affinity, total VM memory, optional cgroup
+limits, and cross-execution state. The controller measures upload, execution,
+download, and provisioning separately. Non-streaming exec exposes SDK timing;
+its queue time includes VM startup and mounts, and the SDK may estimate timing
+when it falls back to polling. This differs from the original streaming demo.
+
+For source-size runs, `end_to_end_s` includes disk creation, extraction, both
+executions, transfers, and independent verification; it excludes source seeding
+and cleanup, which are measured separately. For resource runs, `total_s` includes
+upload, one execution, and download, but excludes the reused disk's creation.
+Neither should be directly compared with the original demo's sum of selected
+operation timers as though they measured the same interval.
+
+## Evidence and limitations
+
+Raw redacted JSON lives in `results/`. Reports include samples, code hashes,
+versions, region, failures, and cleanup outcomes. The original successful cloud
+demo is preserved in `results/cloud-demo.json` with its disk ID removed.
+
+Three samples are exploratory. Report median, minimum, and maximum; do not draw
+stable p95 or cost conclusions. Image caching is uncontrolled, and no run is
+labelled definitively cold or warm. Resource profiles change CPU and RAM together;
+this does not isolate their individual effects. The current worker is a single
+Python process, so extra vCPUs are not expected to guarantee a speedup. Peak RSS
+includes the wrapper as well as the worker.
+
+Passing network probes establishes the tested HTTPS routes were blocked. It does
+not establish that all protocols, addresses, or exfiltration paths are blocked.
+The public `example.com` endpoint is not operated by this project. Workspace
+checks establish absence at tested filesystem paths, not cross-tenant API
+authorization or resistance to sandbox escapes. SQLite has no source password;
+credential tests use the real controller API key's hash and a synthetic source
+credential's hash. Plaintext credentials are never uploaded.
+
+## Resource ownership and cleanup
+
+`cloud_test_support.DiskPool` records each newly created disk in an ignored local
+`.venv/phase2-resources-*.json` inventory. On ordinary success or failure it deletes
+only disks from that run and requires a subsequent lookup to return HTTP 404.
+Cleanup failures fail the experiment and remain in its report. A process kill or
+an ambiguous creation timeout can leave resources requiring manual reconciliation
+using the private inventory. There is no automatic retry of a whole experiment.
+
+The earlier smoke test and original `microscope.py --cloud` demo intentionally
+retain their disks. These new experiments never enumerate or delete existing
+account disks. Automatic cleanup has not been added to those original scripts.

@@ -1,0 +1,1876 @@
+{
+  "experiment": "source-size benchmark",
+  "started_at_utc": "2026-12-14T11:32:51.283153+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "benchmark.py": "7df0ce0d2596af88df301fde4ad4827bf81eeff9bc2ba6b43a3171edfd84ae9a",
+    "benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmark_resources.py": "1812a64c0de82b25ca197dfda875a3aa1298213c748cd46f8d009615fb56d565",
+    "cloud_test_support.py": "dbcca5515fc6e230ab294a1f88a29ac1b9e6b5727d34e6cbd984f47f40629e9e",
+    "isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "microscope.py": "7686e4afdc0efc1e0e0a947c4a5e73661555c2e995784b0d2908b3e0b347526c",
+    "test_archil.py": "3d49921ce5f34103c5a7f27dcb7051667b1d02e023f5ffc00294cc48f32ec375",
+    "test_isolation.py": "4c14e182d364a25bfdd7b638118ba06edc377ba65762ba50482ae69974545464",
+    "worker.py": "79b38a2f95e0387d6cee4ef7b5d7919e5ac2c1370e0332893635e757d1d579e8"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [
+    {
+      "random_rows": 1000,
+      "repetition": 1,
+      "seed_s": 0.004816082975594327,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 1,
+          "payload_bytes": 107,
+          "payload_sha256": "083dadfd39abc8599173523e78938c8018f7691aaf063cd71628586632123055",
+          "upload_s": 2.026869416993577,
+          "execution": {
+            "wall_s": 1.3341398330230732,
+            "sdk_timing_ms": {
+              "total_ms": 1012,
+              "queue_ms": 516,
+              "execute_ms": 496
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.24760106699999995,
+            "process_peak_rss_kib": 19080,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6276064999983646,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 2,
+          "payload_bytes": 180,
+          "payload_sha256": "844d2a36211508129ea88e7edab998b15a5ade3feccdd0b63944b9ec457e4028",
+          "upload_s": 0.9707670839852653,
+          "execution": {
+            "wall_s": 0.8954842909879517,
+            "sdk_timing_ms": {
+              "total_ms": 582,
+              "queue_ms": 393,
+              "execute_ms": 189
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.030568880999999992,
+            "process_peak_rss_kib": 19068,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6313194999820553,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 8.045613167021656,
+      "disk_create_s": 1.5525915420148522,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 1,
+            "payload_bytes": 107,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 1,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 2,
+            "payload_bytes": 180,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 2,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1002,
+        "baseline_outgoing_cents": 150000,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0004822080081794411,
+          "execute_1_s": 3.9888062920072116,
+          "extract_2_s": 0.000269667012616992,
+          "execute_2_s": 2.4977596670214552
+        }
+      }
+    },
+    {
+      "random_rows": 10000,
+      "repetition": 1,
+      "seed_s": 0.039667333010584116,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 3,
+          "payload_bytes": 252,
+          "payload_sha256": "74ceef0659ca5796729aafe931136db3f218fcb54232ffc25dd77c8c8c877199",
+          "upload_s": 1.0588678329950199,
+          "execution": {
+            "wall_s": 0.8603133340075146,
+            "sdk_timing_ms": {
+              "total_ms": 548,
+              "queue_ms": 285,
+              "execute_ms": 263
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.09428238700000002,
+            "process_peak_rss_kib": 19148,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6211221250123344,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 4,
+          "payload_bytes": 326,
+          "payload_sha256": "92d6cd13c04f44652f98e77005ad3a2b6c65abc4b76a4d763b55372588ede2df",
+          "upload_s": 0.9816692500025965,
+          "execution": {
+            "wall_s": 1.7111873750109226,
+            "sdk_timing_ms": {
+              "total_ms": 1394,
+              "queue_ms": 1212,
+              "execute_ms": 182
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03433788500000001,
+            "process_peak_rss_kib": 19120,
+            "previous_stage_present": true
+          },
+          "download_s": 0.63175216698437,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 6.514029625017429,
+      "disk_create_s": 0.6449229170102626,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 3,
+            "payload_bytes": 252,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 3,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 4,
+            "payload_bytes": 326,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 4,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 10002,
+        "baseline_outgoing_cents": 232466,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.00012754200724884868,
+          "execute_1_s": 2.540372917021159,
+          "extract_2_s": 0.00010058298357762396,
+          "execute_2_s": 3.3246847080008592
+        }
+      }
+    },
+    {
+      "random_rows": 100000,
+      "repetition": 1,
+      "seed_s": 0.19385995899210684,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 21,
+          "payload_bytes": 1561,
+          "payload_sha256": "fc5b311ecc78924294c31404a844484b990ae16410d55724d550fca5f9dc17aa",
+          "upload_s": 1.067803540994646,
+          "execution": {
+            "wall_s": 0.8247210829867981,
+            "sdk_timing_ms": {
+              "total_ms": 513,
+              "queue_ms": 289,
+              "execute_ms": 224
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.07912746599999998,
+            "process_peak_rss_kib": 19088,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6245802500052378,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 41,
+          "payload_bytes": 3017,
+          "payload_sha256": "0841b4bba6e8c60b4056d7a696271599636fb7a592031ad1d07ea27b76fcd67d",
+          "upload_s": 0.9618336659914348,
+          "execution": {
+            "wall_s": 1.752033584023593,
+            "sdk_timing_ms": {
+              "total_ms": 1442,
+              "queue_ms": 1257,
+              "execute_ms": 185
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.035886955000000054,
+            "process_peak_rss_kib": 19064,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6201301249966491,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 6.488964917021804,
+      "disk_create_s": 0.6273161669960245,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 21,
+            "payload_bytes": 1561,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 21,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 41,
+            "payload_bytes": 3017,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 41,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 618076,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 100002,
+        "baseline_outgoing_cents": 636486,
+        "baseline_match": true,
+        "baseline_downstream_cents": 618076,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0002905000001192093,
+          "execute_1_s": 2.5172261249972507,
+          "extract_2_s": 0.0005517500103451312,
+          "execute_2_s": 3.334166999993613
+        }
+      }
+    },
+    {
+      "random_rows": 1000000,
+      "repetition": 1,
+      "seed_s": 1.6951762500102632,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 210,
+          "payload_bytes": 15505,
+          "payload_sha256": "fdb7dfae2fa3521655c5073241c0ad33376a79bbd98d69a6afdc7837ff583293",
+          "upload_s": 1.0794040840119123,
+          "execution": {
+            "wall_s": 0.9020690839970484,
+            "sdk_timing_ms": {
+              "total_ms": 588,
+              "queue_ms": 277,
+              "execute_ms": 311
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.16079782500000006,
+            "process_peak_rss_kib": 19064,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6453461250057444,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 409,
+          "payload_bytes": 30165,
+          "payload_sha256": "43abeb3c48e8a6ac65353b0ace37dee8f177e983f7e92064aa388ed5004ef982",
+          "upload_s": 1.0555542090150993,
+          "execution": {
+            "wall_s": 0.7732167920039501,
+            "sdk_timing_ms": {
+              "total_ms": 460,
+              "queue_ms": 288,
+              "execute_ms": 172
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03074526200000005,
+            "process_peak_rss_kib": 19140,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6230230829969514,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.8128229590074625,
+      "disk_create_s": 0.6327564590028487,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 210,
+            "payload_bytes": 15505,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 210,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 409,
+            "payload_bytes": 30165,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 409,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 4521783,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1000002,
+        "baseline_outgoing_cents": 4691862,
+        "baseline_match": true,
+        "baseline_downstream_cents": 4521783,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0009839580161496997,
+          "execute_1_s": 2.6271465410245582,
+          "extract_2_s": 0.004109583009267226,
+          "execute_2_s": 2.4529465829837136
+        }
+      }
+    },
+    {
+      "random_rows": 1000,
+      "repetition": 2,
+      "seed_s": 0.005131707992404699,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 1,
+          "payload_bytes": 107,
+          "payload_sha256": "083dadfd39abc8599173523e78938c8018f7691aaf063cd71628586632123055",
+          "upload_s": 1.0525198340183124,
+          "execution": {
+            "wall_s": 0.8346057079907041,
+            "sdk_timing_ms": {
+              "total_ms": 522,
+              "queue_ms": 297,
+              "execute_ms": 225
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.076164554,
+            "process_peak_rss_kib": 19080,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6239634999947157,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 2,
+          "payload_bytes": 180,
+          "payload_sha256": "844d2a36211508129ea88e7edab998b15a5ade3feccdd0b63944b9ec457e4028",
+          "upload_s": 0.9560179999971297,
+          "execution": {
+            "wall_s": 0.8004884579859208,
+            "sdk_timing_ms": {
+              "total_ms": 487,
+              "queue_ms": 302,
+              "execute_ms": 185
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03606805599999996,
+            "process_peak_rss_kib": 19060,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6264100419939496,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.529126292007277,
+      "disk_create_s": 0.629436707997229,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 1,
+            "payload_bytes": 107,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 1,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 2,
+            "payload_bytes": 180,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 2,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1002,
+        "baseline_outgoing_cents": 150000,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0003032500098925084,
+          "execute_1_s": 2.511209374992177,
+          "extract_2_s": 0.0001196670054923743,
+          "execute_2_s": 2.38300629198784
+        }
+      }
+    },
+    {
+      "random_rows": 10000,
+      "repetition": 2,
+      "seed_s": 0.03823750000447035,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 3,
+          "payload_bytes": 252,
+          "payload_sha256": "74ceef0659ca5796729aafe931136db3f218fcb54232ffc25dd77c8c8c877199",
+          "upload_s": 1.0525212080101483,
+          "execution": {
+            "wall_s": 1.6824041250220034,
+            "sdk_timing_ms": {
+              "total_ms": 1369,
+              "queue_ms": 1135,
+              "execute_ms": 234
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.07241211200000008,
+            "process_peak_rss_kib": 19068,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6291162499983329,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 4,
+          "payload_bytes": 326,
+          "payload_sha256": "92d6cd13c04f44652f98e77005ad3a2b6c65abc4b76a4d763b55372588ede2df",
+          "upload_s": 0.9770047919882927,
+          "execution": {
+            "wall_s": 0.751442082982976,
+            "sdk_timing_ms": {
+              "total_ms": 439,
+              "queue_ms": 249,
+              "execute_ms": 190
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.032309153000000035,
+            "process_peak_rss_kib": 19060,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6300376250001136,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 6.359689208009513,
+      "disk_create_s": 0.6320840409898665,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 3,
+            "payload_bytes": 252,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 3,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 4,
+            "payload_bytes": 326,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 4,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 10002,
+        "baseline_outgoing_cents": 232466,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.00034816598054021597,
+          "execute_1_s": 3.3641495000047144,
+          "extract_2_s": 0.00017045799177139997,
+          "execute_2_s": 2.358611458010273
+        }
+      }
+    },
+    {
+      "random_rows": 100000,
+      "repetition": 2,
+      "seed_s": 0.1625754999986384,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 21,
+          "payload_bytes": 1561,
+          "payload_sha256": "fc5b311ecc78924294c31404a844484b990ae16410d55724d550fca5f9dc17aa",
+          "upload_s": 1.0543186659924686,
+          "execution": {
+            "wall_s": 0.782237208011793,
+            "sdk_timing_ms": {
+              "total_ms": 470,
+              "queue_ms": 293,
+              "execute_ms": 177
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.07240937200000008,
+            "process_peak_rss_kib": 19132,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6246375410119072,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 41,
+          "payload_bytes": 3017,
+          "payload_sha256": "0841b4bba6e8c60b4056d7a696271599636fb7a592031ad1d07ea27b76fcd67d",
+          "upload_s": 0.9627902079955675,
+          "execution": {
+            "wall_s": 0.7741123329906259,
+            "sdk_timing_ms": {
+              "total_ms": 461,
+              "queue_ms": 285,
+              "execute_ms": 176
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03172820300000001,
+            "process_peak_rss_kib": 19120,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6239020829962101,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.4683745419897605,
+      "disk_create_s": 0.6314734590123408,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 21,
+            "payload_bytes": 1561,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 21,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 41,
+            "payload_bytes": 3017,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 41,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 618076,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 100002,
+        "baseline_outgoing_cents": 636486,
+        "baseline_match": true,
+        "baseline_downstream_cents": 618076,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.00033812501351349056,
+          "execute_1_s": 2.461330291000195,
+          "extract_2_s": 0.0003427090123295784,
+          "execute_2_s": 2.3609820409910753
+        }
+      }
+    },
+    {
+      "random_rows": 1000000,
+      "repetition": 2,
+      "seed_s": 1.6765771660138853,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 210,
+          "payload_bytes": 15505,
+          "payload_sha256": "fdb7dfae2fa3521655c5073241c0ad33376a79bbd98d69a6afdc7837ff583293",
+          "upload_s": 1.0566803330148105,
+          "execution": {
+            "wall_s": 0.8742673749802634,
+            "sdk_timing_ms": {
+              "total_ms": 558,
+              "queue_ms": 329,
+              "execute_ms": 229
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.11878800500000009,
+            "process_peak_rss_kib": 19088,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6266179590020329,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 409,
+          "payload_bytes": 30165,
+          "payload_sha256": "43abeb3c48e8a6ac65353b0ace37dee8f177e983f7e92064aa388ed5004ef982",
+          "upload_s": 0.9991945000074338,
+          "execution": {
+            "wall_s": 0.7975523749773856,
+            "sdk_timing_ms": {
+              "total_ms": 474,
+              "queue_ms": 335,
+              "execute_ms": 139
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03496904500000009,
+            "process_peak_rss_kib": 19064,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6223120000213385,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.7052095840044785,
+      "disk_create_s": 0.6291635830129962,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 210,
+            "payload_bytes": 15505,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 210,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 409,
+            "payload_bytes": 30165,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 409,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 4521783,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1000002,
+        "baseline_outgoing_cents": 4691862,
+        "baseline_match": true,
+        "baseline_downstream_cents": 4521783,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0008624999900348485,
+          "execute_1_s": 2.557865542010404,
+          "extract_2_s": 0.0031089590047486126,
+          "execute_2_s": 2.420048083004076
+        }
+      }
+    },
+    {
+      "random_rows": 1000,
+      "repetition": 3,
+      "seed_s": 0.005963957984931767,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 1,
+          "payload_bytes": 107,
+          "payload_sha256": "083dadfd39abc8599173523e78938c8018f7691aaf063cd71628586632123055",
+          "upload_s": 1.0828166670107748,
+          "execution": {
+            "wall_s": 0.8510704579821322,
+            "sdk_timing_ms": {
+              "total_ms": 519,
+              "queue_ms": 328,
+              "execute_ms": 191
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.08221334899999999,
+            "process_peak_rss_kib": 19088,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6289661670161877,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 2,
+          "payload_bytes": 180,
+          "payload_sha256": "844d2a36211508129ea88e7edab998b15a5ade3feccdd0b63944b9ec457e4028",
+          "upload_s": 0.9634993340005167,
+          "execution": {
+            "wall_s": 0.7739891250093933,
+            "sdk_timing_ms": {
+              "total_ms": 459,
+              "queue_ms": 322,
+              "execute_ms": 137
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03319068299999994,
+            "process_peak_rss_kib": 19100,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6229232090117875,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.559985416999552,
+      "disk_create_s": 0.6330116669996642,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 1,
+            "payload_bytes": 107,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 1,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 2,
+            "payload_bytes": 180,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 150000,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 2,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1002,
+        "baseline_outgoing_cents": 150000,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0001141660031862557,
+          "execute_1_s": 2.5629264159942977,
+          "extract_2_s": 0.00039333300082944334,
+          "execute_2_s": 2.360588417010149
+        }
+      }
+    },
+    {
+      "random_rows": 10000,
+      "repetition": 3,
+      "seed_s": 0.03258433300652541,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 3,
+          "payload_bytes": 252,
+          "payload_sha256": "74ceef0659ca5796729aafe931136db3f218fcb54232ffc25dd77c8c8c877199",
+          "upload_s": 1.053562208020594,
+          "execution": {
+            "wall_s": 0.8151985410077032,
+            "sdk_timing_ms": {
+              "total_ms": 504,
+              "queue_ms": 281,
+              "execute_ms": 223
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.07426304299999997,
+            "process_peak_rss_kib": 19092,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6307084580184892,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 4,
+          "payload_bytes": 326,
+          "payload_sha256": "92d6cd13c04f44652f98e77005ad3a2b6c65abc4b76a4d763b55372588ede2df",
+          "upload_s": 0.9499902919924352,
+          "execution": {
+            "wall_s": 0.7954688750032801,
+            "sdk_timing_ms": {
+              "total_ms": 479,
+              "queue_ms": 293,
+              "execute_ms": 186
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03279395299999999,
+            "process_peak_rss_kib": 19076,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6280742500093766,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.518165416986449,
+      "disk_create_s": 0.6392142080003396,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 3,
+            "payload_bytes": 252,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 3,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 4,
+            "payload_bytes": 326,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 232466,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 4,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 140000,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 10002,
+        "baseline_outgoing_cents": 232466,
+        "baseline_match": true,
+        "baseline_downstream_cents": 140000,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.00044074998004361987,
+          "execute_1_s": 2.4995894999883603,
+          "extract_2_s": 0.00011737502063624561,
+          "execute_2_s": 2.3736366249795537
+        }
+      }
+    },
+    {
+      "random_rows": 100000,
+      "repetition": 3,
+      "seed_s": 0.1798433749936521,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 21,
+          "payload_bytes": 1561,
+          "payload_sha256": "fc5b311ecc78924294c31404a844484b990ae16410d55724d550fca5f9dc17aa",
+          "upload_s": 1.0467174999939743,
+          "execution": {
+            "wall_s": 0.8207310410216451,
+            "sdk_timing_ms": {
+              "total_ms": 512,
+              "queue_ms": 333,
+              "execute_ms": 179
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.07220106199999998,
+            "process_peak_rss_kib": 19064,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6287452079996001,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 41,
+          "payload_bytes": 3017,
+          "payload_sha256": "0841b4bba6e8c60b4056d7a696271599636fb7a592031ad1d07ea27b76fcd67d",
+          "upload_s": 0.9540544170013163,
+          "execution": {
+            "wall_s": 0.7792416250158567,
+            "sdk_timing_ms": {
+              "total_ms": 468,
+              "queue_ms": 333,
+              "execute_ms": 135
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.032129263000000075,
+            "process_peak_rss_kib": 19116,
+            "previous_stage_present": true
+          },
+          "download_s": 0.623796959000174,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.5089001250162255,
+      "disk_create_s": 0.637888415978523,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 21,
+            "payload_bytes": 1561,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 21,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 41,
+            "payload_bytes": 3017,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 636486,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 41,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 618076,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 100002,
+        "baseline_outgoing_cents": 636486,
+        "baseline_match": true,
+        "baseline_downstream_cents": 618076,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.0005562500155065209,
+          "execute_1_s": 2.496345833002124,
+          "extract_2_s": 0.000519416993483901,
+          "execute_2_s": 2.3573654999781866
+        }
+      }
+    },
+    {
+      "random_rows": 1000000,
+      "repetition": 3,
+      "seed_s": 1.654648041992914,
+      "stages": [
+        {
+          "stage": 1,
+          "records": 210,
+          "payload_bytes": 15505,
+          "payload_sha256": "fdb7dfae2fa3521655c5073241c0ad33376a79bbd98d69a6afdc7837ff583293",
+          "upload_s": 1.095229250000557,
+          "execution": {
+            "wall_s": 0.9072175000037532,
+            "sdk_timing_ms": {
+              "total_ms": 590,
+              "queue_ms": 346,
+              "execute_ms": 244
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.12937038200000006,
+            "process_peak_rss_kib": 19076,
+            "previous_stage_present": false
+          },
+          "download_s": 0.6258850840094965,
+          "requested_resources_observed": true
+        },
+        {
+          "stage": 2,
+          "records": 409,
+          "payload_bytes": 30165,
+          "payload_sha256": "43abeb3c48e8a6ac65353b0ace37dee8f177e983f7e92064aa388ed5004ef982",
+          "upload_s": 0.9991944159846753,
+          "execution": {
+            "wall_s": 0.772819374979008,
+            "sdk_timing_ms": {
+              "total_ms": 461,
+              "queue_ms": 328,
+              "execute_ms": 133
+            },
+            "exit_code": 0
+          },
+          "observed": {
+            "python": "3.13.18",
+            "cpu_count": 1,
+            "cpu_affinity_count": 1,
+            "memory_total_mib": 1979.8828125,
+            "cgroup_cpu_max": null,
+            "cgroup_memory_max": null,
+            "worker_elapsed_s": 0.03154617199999998,
+            "process_peak_rss_kib": 19132,
+            "previous_stage_present": true
+          },
+          "download_s": 0.6316901249811053,
+          "requested_resources_observed": true
+        }
+      ],
+      "end_to_end_s": 5.737189791019773,
+      "disk_create_s": 0.6289170419913717,
+      "report": {
+        "mode": "archil",
+        "plan": {
+          "target": 1024,
+          "operation": "investigate",
+          "vcpu": 1,
+          "memory_mib": 2048
+        },
+        "stages": [
+          {
+            "records": 210,
+            "payload_bytes": 15505,
+            "result": {
+              "target": 1024,
+              "stage": 1,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 210,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": null,
+              "next_request": {
+                "account": 2088
+              }
+            }
+          },
+          {
+            "records": 409,
+            "payload_bytes": 30165,
+            "result": {
+              "target": 1024,
+              "stage": 2,
+              "outgoing_cents": 4691862,
+              "related_accounts": [
+                2088
+              ],
+              "visible_transactions": 409,
+              "salary_data_present": false,
+              "downstream_outgoing_cents": 4521783,
+              "next_request": null
+            }
+          }
+        ],
+        "policy_events": [
+          {
+            "table": "transactions",
+            "account": 2088,
+            "approved": true
+          },
+          {
+            "table": "salaries",
+            "account": 1,
+            "approved": false
+          },
+          {
+            "table": "transactions",
+            "account": 9999,
+            "approved": false
+          }
+        ],
+        "source_transaction_count": 1000002,
+        "baseline_outgoing_cents": 4691862,
+        "baseline_match": true,
+        "baseline_downstream_cents": 4521783,
+        "source_unchanged": true,
+        "timings": {
+          "extract_1_s": 0.001157207996584475,
+          "execute_1_s": 2.628642958996352,
+          "extract_2_s": 0.0009378330141771585,
+          "execute_2_s": 2.4040303340007085
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "label": "source-1000-r1",
+      "create_s": 1.5525915420148522,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6360829579934943
+    },
+    {
+      "label": "source-10000-r1",
+      "create_s": 0.6449229170102626,
+      "cleanup_verified": true,
+      "cleanup_s": 2.636199333006516
+    },
+    {
+      "label": "source-100000-r1",
+      "create_s": 0.6273161669960245,
+      "cleanup_verified": true,
+      "cleanup_s": 2.648300166008994
+    },
+    {
+      "label": "source-1000000-r1",
+      "create_s": 0.6327564590028487,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6328402500075754
+    },
+    {
+      "label": "source-1000-r2",
+      "create_s": 0.629436707997229,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6401973750034813
+    },
+    {
+      "label": "source-10000-r2",
+      "create_s": 0.6320840409898665,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6443260830128565
+    },
+    {
+      "label": "source-100000-r2",
+      "create_s": 0.6314734590123408,
+      "cleanup_verified": true,
+      "cleanup_s": 2.646048167021945
+    },
+    {
+      "label": "source-1000000-r2",
+      "create_s": 0.6291635830129962,
+      "cleanup_verified": true,
+      "cleanup_s": 2.648425583000062
+    },
+    {
+      "label": "source-1000-r3",
+      "create_s": 0.6330116669996642,
+      "cleanup_verified": true,
+      "cleanup_s": 2.664304625010118
+    },
+    {
+      "label": "source-10000-r3",
+      "create_s": 0.6392142080003396,
+      "cleanup_verified": true,
+      "cleanup_s": 2.690718249999918
+    },
+    {
+      "label": "source-100000-r3",
+      "create_s": 0.637888415978523,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6865259160113055
+    },
+    {
+      "label": "source-1000000-r3",
+      "create_s": 0.6289170419913717,
+      "cleanup_verified": true,
+      "cleanup_s": 7.923914040991804
+    }
+  ],
+  "repetitions": 3,
+  "source_random_rows": [
+    1000,
+    10000,
+    100000,
+    1000000
+  ],
+  "requested_profile": {
+    "vcpu": 1,
+    "memory_mib": 2048
+  },
+  "method": "Original demo() with a measured backend; original worker.py unchanged.",
+  "limitations": [
+    "Three samples per group are exploratory; no p95 or cost advantage claim.",
+    "Fresh disk per run; image cache state is unknown and not controlled.",
+    "Timing includes a telemetry wrapper and is not identical to production timing.",
+    "SDK timing may include client-side fallback estimation; see Archil ExecTiming."
+  ],
+  "summary_by_source_rows": {
+    "1000": {
+      "source_transactions": 1002,
+      "stage_records": [
+        1,
+        2
+      ],
+      "end_to_end_s": {
+        "n": 3,
+        "median": 5.559985416999552,
+        "min": 5.529126292007277,
+        "max": 8.045613167021656
+      },
+      "disk_create_s": {
+        "n": 3,
+        "median": 0.6330116669996642,
+        "min": 0.629436707997229,
+        "max": 1.5525915420148522
+      }
+    },
+    "10000": {
+      "source_transactions": 10002,
+      "stage_records": [
+        3,
+        4
+      ],
+      "end_to_end_s": {
+        "n": 3,
+        "median": 6.359689208009513,
+        "min": 5.518165416986449,
+        "max": 6.514029625017429
+      },
+      "disk_create_s": {
+        "n": 3,
+        "median": 0.6392142080003396,
+        "min": 0.6320840409898665,
+        "max": 0.6449229170102626
+      }
+    },
+    "100000": {
+      "source_transactions": 100002,
+      "stage_records": [
+        21,
+        41
+      ],
+      "end_to_end_s": {
+        "n": 3,
+        "median": 5.5089001250162255,
+        "min": 5.4683745419897605,
+        "max": 6.488964917021804
+      },
+      "disk_create_s": {
+        "n": 3,
+        "median": 0.6314734590123408,
+        "min": 0.6273161669960245,
+        "max": 0.637888415978523
+      }
+    },
+    "1000000": {
+      "source_transactions": 1000002,
+      "stage_records": [
+        210,
+        409
+      ],
+      "end_to_end_s": {
+        "n": 3,
+        "median": 5.737189791019773,
+        "min": 5.7052095840044785,
+        "max": 5.8128229590074625
+      },
+      "disk_create_s": {
+        "n": 3,
+        "median": 0.6291635830129962,
+        "min": 0.6289170419913717,
+        "max": 0.6327564590028487
+      }
+    }
+  },
+  "status": "passed",
+  "cleanup_verified": true,
+  "finished_at_utc": "2026-12-14T11:34:46.348989+00:00"
+}

@@ -1,0 +1,164 @@
+{
+  "experiment": "isolation",
+  "started_at_utc": "2026-12-14T11:31:12.254150+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "cloud_test_support.py": "dbcca5515fc6e230ab294a1f88a29ac1b9e6b5727d34e6cbd984f47f40629e9e",
+    "isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "microscope.py": "7686e4afdc0efc1e0e0a947c4a5e73661555c2e995784b0d2908b3e0b347526c",
+    "test_archil.py": "3d49921ce5f34103c5a7f27dcb7051667b1d02e023f5ffc00294cc48f32ec375",
+    "test_isolation.py": "4c14e182d364a25bfdd7b638118ba06edc377ba65762ba50482ae69974545464",
+    "worker.py": "79b38a2f95e0387d6cee4ef7b5d7919e5ac2c1370e0332893635e757d1d579e8"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [
+    {
+      "label": "control_before",
+      "timing": {
+        "wall_s": 2.439103790995432,
+        "sdk_timing_ms": {
+          "total_ms": 2041,
+          "queue_ms": 1154,
+          "execute_ms": 887
+        },
+        "exit_code": 0
+      },
+      "evidence": {
+        "visible_records": 41,
+        "salary_key_present": false,
+        "unexpected_transaction_fields": false,
+        "unapproved_records": false,
+        "readable_forbidden_path_indices": [],
+        "controller_secret_in_environment": false,
+        "credential_environment_names": [],
+        "visible_files": [
+          "data.json",
+          "isolation_probe.py",
+          "probe-config.json"
+        ],
+        "network": {
+          "https": {
+            "reachable": true,
+            "status": 200
+          },
+          "pinned_ipv4_https": {
+            "reachable": true
+          }
+        }
+      }
+    },
+    {
+      "label": "deny_egress",
+      "timing": {
+        "wall_s": 1.7507075000030454,
+        "sdk_timing_ms": {
+          "total_ms": 1437,
+          "queue_ms": 1159,
+          "execute_ms": 278
+        },
+        "exit_code": 0
+      },
+      "evidence": {
+        "visible_records": 41,
+        "salary_key_present": false,
+        "unexpected_transaction_fields": false,
+        "unapproved_records": false,
+        "readable_forbidden_path_indices": [],
+        "controller_secret_in_environment": false,
+        "credential_environment_names": [],
+        "visible_files": [
+          "data.json",
+          "isolation_probe.py",
+          "probe-config.json"
+        ],
+        "network": {
+          "https": {
+            "reachable": false,
+            "error_type": "URLError"
+          },
+          "pinned_ipv4_https": {
+            "reachable": false,
+            "error_type": "SSLEOFError"
+          }
+        }
+      }
+    },
+    {
+      "label": "control_after",
+      "timing": {
+        "wall_s": 2.434577749983873,
+        "sdk_timing_ms": {
+          "total_ms": 2124,
+          "queue_ms": 1484,
+          "execute_ms": 640
+        },
+        "exit_code": 0
+      },
+      "evidence": {
+        "visible_records": 41,
+        "salary_key_present": false,
+        "unexpected_transaction_fields": false,
+        "unapproved_records": false,
+        "readable_forbidden_path_indices": [],
+        "controller_secret_in_environment": false,
+        "credential_environment_names": [],
+        "visible_files": [
+          "data.json",
+          "isolation_probe.py",
+          "probe-config.json"
+        ],
+        "network": {
+          "https": {
+            "reachable": true,
+            "status": 200
+          },
+          "pinned_ipv4_https": {
+            "reachable": true
+          }
+        }
+      }
+    }
+  ],
+  "resources": [
+    {
+      "label": "isolation-task",
+      "create_s": 1.3019444170058705,
+      "cleanup_verified": true,
+      "cleanup_s": 2.698987916985061
+    },
+    {
+      "label": "isolation-other-task",
+      "create_s": 0.6311132079863455,
+      "cleanup_verified": true,
+      "cleanup_s": 2.6876608340244275
+    }
+  ],
+  "limitations": [
+    "Tests selected paths, environment variables, and two HTTPS routes only.",
+    "No cross-tenant API authorization or general sandbox-escape audit.",
+    "SQLite has no source password; a synthetic controller credential is used.",
+    "example.com is a public test endpoint, not an endpoint we operate."
+  ],
+  "other_disk_positive_control": {
+    "wall_s": 8.561872541991761,
+    "sdk_timing_ms": {
+      "total_ms": 8251,
+      "queue_ms": 7335,
+      "execute_ms": 916
+    },
+    "exit_code": 0
+  },
+  "checks": {
+    "data": true,
+    "credentials": true,
+    "workspace_paths": true,
+    "network_controls": true
+  },
+  "status": "passed",
+  "cleanup_verified": true,
+  "finished_at_utc": "2026-12-14T11:31:38.147719+00:00"
+}

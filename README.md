@@ -21,10 +21,10 @@ The infrastructure product is domain-independent; synthetic banking investigatio
 | Policy-controlled row and column selection | Implemented: demo-specific grants, parameterised SQL |
 | Adaptive expansion | Implemented: one evidence-driven follow-up |
 | Local worker and baseline check | Implemented and tested; not a security sandbox |
-| Archil disk + fresh serverless microVM per stage | Adapter written from official SDK examples; **not live-tested** |
+| Archil disk + fresh serverless microVM per stage | Live two-round demo verified with Archil SDK 0.27.0; results match local SQL baselines |
 | LLM structured planning and general data discovery | Planned |
 | Dynamic compute sizing and retries | Planned; current adapter uses fixed 1 vCPU/2 GiB |
-| Production-grade network/identity isolation | Planned validation; cloud adapter requests deny-by-default egress |
+| Network/data isolation probes | Matched HTTPS controls and bounded data, credential, and workspace-path checks passed; not a production security audit |
 | Persistent sandbox replacement, MCP server, dashboard | Planned |
 | PostgreSQL adapter | Planned; SQLite chosen for a zero-dependency first version |
 
@@ -55,7 +55,26 @@ python microscope.py --rows 100000 --out report.json
 
 The CLI creates a temporary seeded database, opens it read-only for the investigation, materialises a JSON subset, executes the worker twice, compares results with independent SQL aggregates and checks the source-file digest. Temporary local files are removed after execution. `example-report.json` is a real local run included with the repository; timings vary by host. No production records or external services are used locally.
 
-### Live Archil smoke test — opt in
+### Phase 2 functional smoke test — opt in
+
+Keep the existing two-round investigation and 100,000-cent threshold unchanged while validating infrastructure. Start with the independent `test_archil.py` before running the complete cloud demo.
+
+```zsh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-cloud.txt
+export ARCHIL_REGION=aws-us-east-1
+read -rs 'ARCHIL_API_KEY?Archil API key: '
+export ARCHIL_API_KEY
+python test_archil.py
+unset ARCHIL_API_KEY
+```
+
+The script prints the installed SDK version, creates one dedicated disk, verifies exact upload/download content, and runs three Python executions: read the uploaded file, write state, and read that state in a subsequent execution. It reports observed wall-clock timings and checks VM-written state through the SDK too. Failures produce a nonzero exit status. Missing credentials stop the script before creating resources.
+
+This is a **functional test**, using default compute sizing and default network access. It does not verify your plan's security features, network isolation, sizing, or cleanup. Calls may incur charges. The disk ID is printed immediately after creation and again on exit; the disk is retained even on failure. Inspect and delete only that test disk in the Archil Console. Do not publish disk IDs or credentials. SDK installation and local checks alone do not establish cloud success.
+
+### Complete MicroScope cloud demo — opt in
 
 ```bash
 python -m venv .venv
@@ -70,7 +89,13 @@ unset ARCHIL_API_KEY
 
 Use a compute-enabled account with an appropriate plan and sufficient credits. This command may incur charges. The adapter uses `create_disk`, `put_object`, `disk.exec` with Python 3.13 image, a requested 1 vCPU/2 GiB configuration and deny-by-default egress, then `get_object`. Each exec runs a fresh microVM; the dedicated disk persists between stages. Network policy requires a supported paid plan. Do not silently fall back to unrestricted egress if it fails. Serverless calls at smaller-than-default sizes are still billed as at least one call. First-run image preparation can add latency. The cloud disk is intentionally retained for inspection; its ID is printed on creation (including before any subsequent failure). Delete **only that demo disk** in the Archil console after collecting evidence. Automatic cleanup and persistent sandbox mode are follow-up work. Never commit credentials or publish sensitive disk IDs.
 
-The cloud adapter is documentation-based, not verified against a live account or installed SDK in this environment. First check SDK compatibility, disk creation, upload, execution, exit status, readback and cleanup. Official references: [Python SDK](https://docs.archil.com/sdks/python), [serverless execution](https://docs.archil.com/compute/serverless-execution), [persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction), [pricing](https://archil.com/pricing).
+The full cloud demo has been verified with SDK 0.27.0 in `aws-us-east-1`: 100,002 source transactions, 21 then 41 exported records, matching independent SQL totals, and an unchanged source. Redacted evidence is in [benchmarks/results/cloud-demo.json](benchmarks/results/cloud-demo.json). Official references: [Python SDK](https://docs.archil.com/sdks/python), [serverless execution](https://docs.archil.com/compute/serverless-execution), [persistent sandboxes](https://docs.archil.com/compute/sandboxes/introduction), [pricing](https://archil.com/pricing).
+
+### Phase 2 isolation tests and exploratory benchmarks
+
+See [benchmarks/README.md](benchmarks/README.md) for reproducible commands, measurements, evidence, and limitations. These independent scripts preserve the original two-round investigation and threshold. They automatically clean up only the disks they create and verify deletion; the original smoke test and cloud demo still retain their disks.
+
+The [2026-12-14 results](benchmarks/results/SUMMARY.md) cover 37 successful executions and verified deletion of all 15 newly created test disks. Three repetitions per group verify the experiment workflow; they do not establish stable tail latency or billing savings.
 
 ## 5. Demo story
 
@@ -85,16 +110,24 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 
 ## 6. Development plan
 
-### P0 — Working end-to-end proof
+### Phase 1 — Local prototype (investigation logic frozen)
 
 - [x] Synthetic source and deterministic baseline
 - [x] Scoped extraction and policy denial tests
 - [x] Evidence-based expansion and local report
-- [ ] Validate actual Archil SDK and execute two fresh microVM calls
-- [ ] Verify disk contents, network restrictions, no source credentials and cleanup
-- [ ] Record real cloud evidence (redact identifiers)
+- [x] Local regression checks and repeatable synthetic data
 
-### P1 — Agentic orchestration
+### Phase 2 — Archil integration
+
+- [x] Validate actual Archil SDK and execute the full two-round cloud demo
+- [x] Verify storage and persistence across separate executions
+- [x] Run matched network controls and bounded data/credential/workspace probes
+- [x] Verify cleanup for disks created by the independent cloud experiments
+- [x] Save cloud evidence with infrastructure identifiers redacted
+- [x] Complete exploratory source-size and resource-profile measurements (three repetitions per group)
+- [ ] Retrieve actual billed usage and reconcile original retained demo disks
+
+### Phase 3 — Agentic orchestration
 
 - [ ] Add an optional LLM planner returning validated JSON: task type, entity IDs, field set, time window, tool profile, justification
 - [ ] Add a schema catalog with foreign-key relationships, field classifications and allowed operations
@@ -103,10 +136,10 @@ The local test simulates the handoff; it does not prove OS/network security. A t
 - [ ] Add at least one other workload (reconciliation or loan analysis) to demonstrate differing scopes
 - [ ] Add a simple dashboard with actual data footprint, plan, policy decisions, execution timings and result comparison
 
-### P2 — Infrastructure differentiators
+### Later infrastructure work
 
 - [ ] Add dedicated sandbox backend for long-running work; persist explicit progress before replacing compute
-- [ ] Benchmark small/medium/large configurations; choose smallest successful profile under latency and budget limits
+- [ ] Extend measured resource profiles into adaptive selection under latency and budget limits
 - [ ] Add timeouts, idempotency, cleanup on failure, resource inventory, retention TTL
 - [ ] Expose MCP tools: create_workspace, request_data, request_compute, execute (bounded), inspect_workspace, close_workspace
 - [ ] Add read-only input mount and separate output disk, independent evaluator and signed/hashed export manifest
@@ -138,7 +171,7 @@ Use the same seeded dataset, task, worker and region for each comparison. Compar
 
 Measure separately: planning, extraction, bytes uploaded, disk creation, VM startup/queue time (when exposed), compute runtime, download and total elapsed time. Run 10 repetitions if possible, preferably 30+, distinguish cold/warm image runs, report median, sample size, p95 (unstable for small samples), errors and costs. Measure actual billed units, storage, LLM and transfer separately; do not infer cost advantage from smaller allocated RAM alone. Measure task correctness across multiple cases and deny/allow outcomes. Row reduction is not physical storage savings or proof of zero leakage.
 
-Acceptance targets (not achieved cloud benchmarks): matching independent results; no unauthorised records in exported datasets; no production writes; approved evidence expansion only; all created compute accounted for; reproducible cloud run. Record raw measurements and version details. Publish failed cases too.
+Acceptance targets: matching independent results; no unauthorised records in exported datasets; no production writes; approved evidence expansion only; all created compute accounted for; reproducible cloud run. See the saved Phase 2 evidence for completed checks and their limits. Record raw measurements and version details. Publish failed cases too.
 
 ## 9. Competitive differentiation
 
@@ -167,7 +200,16 @@ README.md                 Full plan and setup
 microscope.py             Controller, seed data, planner, broker, cloud adapter
 worker.py                 Bounded investigation worker
 requirements-cloud.txt    Optional SDK dependency
+test_archil.py            Opt-in storage, Python execution, and persistence smoke test
+test_isolation.py         Matched network controls and bounded isolation probes
+isolation_probe.py        Remote isolation checks, without credential output
+benchmark.py              Repeated source-size experiments using the original demo
+benchmark_resources.py    Fixed workload across 1/2/4-vCPU profiles
+benchmark_probe.py        Remote worker timing and resource measurements
+cloud_test_support.py     Local configuration, evidence, and owned-disk cleanup
+benchmarks/               Reproduction guide and redacted raw cloud results
 tests/test_core.py        Local regression tests
+tests/test_cloud_tools.py Offline checks for redaction, cleanup, and fixtures
 example-report.json       Actual local execution evidence
 .gitignore                Excludes local credentials and transient artifacts
 ```

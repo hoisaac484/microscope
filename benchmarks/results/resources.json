@@ -1,0 +1,462 @@
+{
+  "experiment": "resource benchmark",
+  "started_at_utc": "2026-12-14T11:34:46.610624+00:00",
+  "local_python": "3.11.11",
+  "archil_sdk": "0.27.0",
+  "region": "aws-us-east-1",
+  "image": "python:3.13",
+  "code_sha256": {
+    "benchmark.py": "7df0ce0d2596af88df301fde4ad4827bf81eeff9bc2ba6b43a3171edfd84ae9a",
+    "benchmark_probe.py": "1e2ee7d3338d13302afa7ad9c83127b70e12780278806f2cd112496a2cf14725",
+    "benchmark_resources.py": "1812a64c0de82b25ca197dfda875a3aa1298213c748cd46f8d009615fb56d565",
+    "cloud_test_support.py": "dbcca5515fc6e230ab294a1f88a29ac1b9e6b5727d34e6cbd984f47f40629e9e",
+    "isolation_probe.py": "d756af209c992957c195dd14e68588e9cc0fb226698fdb3441379ecfb00f821a",
+    "microscope.py": "7686e4afdc0efc1e0e0a947c4a5e73661555c2e995784b0d2908b3e0b347526c",
+    "test_archil.py": "3d49921ce5f34103c5a7f27dcb7051667b1d02e023f5ffc00294cc48f32ec375",
+    "test_isolation.py": "4c14e182d364a25bfdd7b638118ba06edc377ba65762ba50482ae69974545464",
+    "worker.py": "79b38a2f95e0387d6cee4ef7b5d7919e5ac2c1370e0332893635e757d1d579e8"
+  },
+  "billing_units": null,
+  "billing_note": "Actual billed units and costs were not retrieved.",
+  "samples": [
+    {
+      "vcpu": 1,
+      "memory_mib": 2048,
+      "repetition": 1,
+      "total_s": 8.16396733300644,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 5.287566749990219,
+        "execution": {
+          "wall_s": 2.176024165994022,
+          "sdk_timing_ms": {
+            "total_ms": 1868,
+            "queue_ms": 1558,
+            "execute_ms": 310
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 1,
+          "cpu_affinity_count": 1,
+          "memory_total_mib": 1979.8828125,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.18804044400000008,
+          "process_peak_rss_kib": 55292,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6258834580075927,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 2,
+      "memory_mib": 4096,
+      "repetition": 1,
+      "total_s": 4.577885625010822,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 2.82331279097707,
+        "execution": {
+          "wall_s": 1.012259584007552,
+          "sdk_timing_ms": {
+            "total_ms": 702,
+            "queue_ms": 434,
+            "execute_ms": 268
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 2,
+          "cpu_affinity_count": 2,
+          "memory_total_mib": 3927.921875,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.12552792000000002,
+          "process_peak_rss_kib": 55272,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6480497909942642,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 4,
+      "memory_mib": 8192,
+      "repetition": 1,
+      "total_s": 21.126787666988093,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 17.42579783301335,
+        "execution": {
+          "wall_s": 2.991789374995278,
+          "sdk_timing_ms": {
+            "total_ms": 2680,
+            "queue_ms": 2445,
+            "execute_ms": 235
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 4,
+          "cpu_affinity_count": 4,
+          "memory_total_mib": 7953.50390625,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.12820811099999974,
+          "process_peak_rss_kib": 55140,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6257642499986105,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 2,
+      "memory_mib": 4096,
+      "repetition": 2,
+      "total_s": 6.5528078750066925,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 3.1589320829953067,
+        "execution": {
+          "wall_s": 2.6133328329888172,
+          "sdk_timing_ms": {
+            "total_ms": 2201,
+            "queue_ms": 1821,
+            "execute_ms": 380
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 2,
+          "cpu_affinity_count": 2,
+          "memory_total_mib": 3927.921875,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.24276620400000026,
+          "process_peak_rss_kib": 55236,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6847340409876779,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 4,
+      "memory_mib": 8192,
+      "repetition": 2,
+      "total_s": 17.071392665995518,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 12.708188040996902,
+        "execution": {
+          "wall_s": 3.61043258299469,
+          "sdk_timing_ms": {
+            "total_ms": 3225,
+            "queue_ms": 2964,
+            "execute_ms": 261
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 4,
+          "cpu_affinity_count": 4,
+          "memory_total_mib": 7953.50390625,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.14683375499999984,
+          "process_peak_rss_kib": 55016,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6570684170001186,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 1,
+      "memory_mib": 2048,
+      "repetition": 2,
+      "total_s": 4.219925250014057,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 2.654132750001736,
+        "execution": {
+          "wall_s": 0.8545254580094479,
+          "sdk_timing_ms": {
+            "total_ms": 541,
+            "queue_ms": 296,
+            "execute_ms": 245
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 1,
+          "cpu_affinity_count": 1,
+          "memory_total_mib": 1979.8828125,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.13781711900000004,
+          "process_peak_rss_kib": 55288,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6281275829824153,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 4,
+      "memory_mib": 8192,
+      "repetition": 3,
+      "total_s": 16.112284874980105,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 12.196055042004446,
+        "execution": {
+          "wall_s": 3.19158262500423,
+          "sdk_timing_ms": {
+            "total_ms": 2875,
+            "queue_ms": 2600,
+            "execute_ms": 275
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 4,
+          "cpu_affinity_count": 4,
+          "memory_total_mib": 7953.50390625,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.16799186999999982,
+          "process_peak_rss_kib": 55180,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6310048330051359,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 1,
+      "memory_mib": 2048,
+      "repetition": 3,
+      "total_s": 4.642597499972908,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 2.9268429589865264,
+        "execution": {
+          "wall_s": 0.97716516701621,
+          "sdk_timing_ms": {
+            "total_ms": 582,
+            "queue_ms": 288,
+            "execute_ms": 294
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 1,
+          "cpu_affinity_count": 1,
+          "memory_total_mib": 1979.8828125,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.14105591100000003,
+          "process_peak_rss_kib": 55328,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6444353339902591,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    },
+    {
+      "vcpu": 2,
+      "memory_mib": 4096,
+      "repetition": 3,
+      "total_s": 14.815512875007698,
+      "measurement": {
+        "stage": 2,
+        "records": 100000,
+        "payload_bytes": 7388929,
+        "payload_sha256": "659015e8a5d15eaa3d365ceecf8f457dfb629834f11bf50c3f914e598849cd3f",
+        "upload_s": 13.171757333999267,
+        "execution": {
+          "wall_s": 0.9186066669935826,
+          "sdk_timing_ms": {
+            "total_ms": 606,
+            "queue_ms": 302,
+            "execute_ms": 304
+          },
+          "exit_code": 0
+        },
+        "observed": {
+          "python": "3.13.18",
+          "cpu_count": 2,
+          "cpu_affinity_count": 2,
+          "memory_total_mib": 3927.921875,
+          "cgroup_cpu_max": null,
+          "cgroup_memory_max": null,
+          "worker_elapsed_s": 0.15241030899999997,
+          "process_peak_rss_kib": 55284,
+          "previous_stage_present": false
+        },
+        "download_s": 0.6296878329885658,
+        "requested_resources_observed": true
+      },
+      "baseline_match": true
+    }
+  ],
+  "resources": [
+    {
+      "label": "resource-benchmark",
+      "create_s": 1.543916333001107,
+      "cleanup_verified": true,
+      "cleanup_s": 6.618447790999198
+    }
+  ],
+  "repetitions": 3,
+  "worker_records": 100000,
+  "payload_bytes": 7388929,
+  "profiles": [
+    {
+      "vcpu": 1,
+      "memory_mib": 2048
+    },
+    {
+      "vcpu": 2,
+      "memory_mib": 4096
+    },
+    {
+      "vcpu": 4,
+      "memory_mib": 8192
+    }
+  ],
+  "limitations": [
+    "CPU and RAM change together; their individual effects are not isolated.",
+    "This Python worker is single-process and does not parallelize across CPUs.",
+    "Three samples per profile are exploratory; image cache state is unknown.",
+    "One reused disk; identical payload uploaded before every execution.",
+    "Peak RSS includes the Python telemetry wrapper and worker."
+  ],
+  "summary_by_vcpu": {
+    "1": {
+      "total_s": {
+        "n": 3,
+        "median": 4.642597499972908,
+        "min": 4.219925250014057,
+        "max": 8.16396733300644
+      },
+      "exec_wall_s": {
+        "n": 3,
+        "median": 0.97716516701621,
+        "min": 0.8545254580094479,
+        "max": 2.176024165994022
+      },
+      "worker_s": {
+        "n": 3,
+        "median": 0.14105591100000003,
+        "min": 0.13781711900000004,
+        "max": 0.18804044400000008
+      },
+      "peak_rss_kib": {
+        "n": 3,
+        "median": 55292,
+        "min": 55288,
+        "max": 55328
+      }
+    },
+    "2": {
+      "total_s": {
+        "n": 3,
+        "median": 6.5528078750066925,
+        "min": 4.577885625010822,
+        "max": 14.815512875007698
+      },
+      "exec_wall_s": {
+        "n": 3,
+        "median": 1.012259584007552,
+        "min": 0.9186066669935826,
+        "max": 2.6133328329888172
+      },
+      "worker_s": {
+        "n": 3,
+        "median": 0.15241030899999997,
+        "min": 0.12552792000000002,
+        "max": 0.24276620400000026
+      },
+      "peak_rss_kib": {
+        "n": 3,
+        "median": 55272,
+        "min": 55236,
+        "max": 55284
+      }
+    },
+    "4": {
+      "total_s": {
+        "n": 3,
+        "median": 17.071392665995518,
+        "min": 16.112284874980105,
+        "max": 21.126787666988093
+      },
+      "exec_wall_s": {
+        "n": 3,
+        "median": 3.19158262500423,
+        "min": 2.991789374995278,
+        "max": 3.61043258299469
+      },
+      "worker_s": {
+        "n": 3,
+        "median": 0.14683375499999984,
+        "min": 0.12820811099999974,
+        "max": 0.16799186999999982
+      },
+      "peak_rss_kib": {
+        "n": 3,
+        "median": 55140,
+        "min": 55016,
+        "max": 55180
+      }
+    }
+  },
+  "status": "passed",
+  "cleanup_verified": true,
+  "finished_at_utc": "2026-12-14T11:36:32.166171+00:00"
+}
