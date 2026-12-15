@@ -1,12 +1,14 @@
 """A timeout-enforced subprocess backend for fixed trusted code, not a sandbox."""
 
 import os
+import signal
 import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 from microscope.resource_planner import ComputeProfile
+from microscope.workload import worker_path
 
 ROOT = Path(__file__).resolve().parents[2]
 MAX_RESULT_BYTES = 64 * 1024
@@ -32,7 +34,11 @@ def read_result(path):
 class LocalBackend:
     mode = 'local dynamic simulation'
 
-    def __init__(self, compute_only=False):
+    def __init__(self, compute_only=False, worker='financial'):
+        worker_path(worker)
+        if worker == 'incident' and os.name != 'posix':
+            raise ValueError('Incident local execution requires POSIX process-group cleanup')
+        self.worker = worker
         self.compute_only = compute_only
         self.compute_profile = ComputeProfile()
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-dynamic-')
@@ -56,12 +62,30 @@ class LocalBackend:
         environment = {name: os.environ[name] for name in ('PATH', 'LANG', 'LC_ALL', 'SYSTEMROOT')
                        if name in os.environ}
         try:
-            result = subprocess.run(
-                [sys.executable, str(ROOT / 'demo' / 'worker.py'), str(input_path),
-                 '--observe' if self.compute_only else '--dynamic'],
-                timeout=remaining, env=environment, stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL, check=False,
-            )
+            if self.worker == 'incident':
+                # Reproduction has child processes; timeout must terminate the whole group.
+                process = subprocess.Popen(
+                    [sys.executable, str(ROOT / worker_path(self.worker)), str(input_path), '--observe'],
+                    env=environment, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    start_new_session=True,
+                )
+                try:
+                    process.wait(timeout=remaining)
+                except BaseException:
+                    try:
+                        os.killpg(process.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    process.wait()
+                    raise
+                result = process
+            else:
+                result = subprocess.run(
+                    [sys.executable, str(ROOT / worker_path(self.worker)), str(input_path),
+                     '--observe' if self.compute_only else '--dynamic'],
+                    timeout=remaining, env=environment, stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL, check=False,
+                )
         except subprocess.TimeoutExpired:
             raise BackendTimeout('runtime_limit_reached') from None
         if result.returncode != 0:

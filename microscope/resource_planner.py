@@ -1,6 +1,7 @@
 """Conservative Controller-owned resource planning for the registered worker.
 
-Selections use approved input size, not the mother database or model claims.
+Selections use approved input size and registered diagnostic parallelism, not
+the full source or model claims.
 The memory estimate is a heuristic, not measured RSS or a performance prediction.
 """
 
@@ -69,10 +70,12 @@ class ResourceDecision:
     payload_bytes: int
     estimated_memory_mib: int
     reason: str
+    workload: str = 'transaction_summary'
+    parallel_tasks: int = 1
 
     def as_dict(self):
         return {**asdict(self), 'allocation_units': self.profile.allocation_units,
-                'estimate_is_measured': False, 'workload': 'transaction_summary',
+                'estimate_is_measured': False,
                 'planner_version': PLANNER_VERSION}
 
 
@@ -87,9 +90,12 @@ class ResourcePlanner:
         self.allocation_units_used = 0
         self.executions_reserved = 0
 
-    def plan(self, *, records, payload_bytes, workload='transaction_summary'):
-        if workload != 'transaction_summary':
+    def plan(self, *, records, payload_bytes, workload='transaction_summary', parallel_tasks=1):
+        if workload not in ('transaction_summary', 'incident_inspection', 'incident_reproduction'):
             raise ValueError('Unsupported resource workload')
+        if (type(parallel_tasks) is not int or parallel_tasks not in (1, 2, 4)
+                or (workload != 'incident_reproduction' and parallel_tasks != 1)):
+            raise ValueError('Unsupported registered workload parallelism')
         if (type(records) is not int or records < 0
                 or type(payload_bytes) is not int or payload_bytes < 0):
             raise ValueError('Resource inputs must be nonnegative integer counts')
@@ -100,6 +106,8 @@ class ResourcePlanner:
         for profile in candidates:
             if profile.vcpu > self.limits.max_vcpu or profile.memory_mib > self.limits.max_memory_mib:
                 continue
+            if profile.vcpu < parallel_tasks:
+                continue
             # Leave 25% of the requested memory outside the heuristic estimate.
             if estimated_mib > profile.memory_mib * 3 // 4:
                 continue
@@ -107,12 +115,15 @@ class ResourcePlanner:
                 raise BudgetExceeded('allocation_unit_limit_reached')
             reason = ('fixed_baseline_profile' if self.mode == 'fixed' else
                       'smallest_profile_with_estimated_memory_headroom')
-            return ResourceDecision(profile, records, payload_bytes, estimated_mib, reason)
+            if workload == 'incident_reproduction':
+                reason = 'bounded_cpu_trials_and_estimated_memory_headroom'
+            return ResourceDecision(profile, records, payload_bytes, estimated_mib, reason, workload, parallel_tasks)
         raise BudgetExceeded('resource_profile_limit_reached')
 
     def reserve(self, decision):
         # Recheck the decision and current budget immediately before dispatch.
-        if decision != self.plan(records=decision.records, payload_bytes=decision.payload_bytes):
+        if decision != self.plan(records=decision.records, payload_bytes=decision.payload_bytes,
+                                 workload=decision.workload, parallel_tasks=decision.parallel_tasks):
             raise ValueError('Resource decision does not match Controller policy')
         self.allocation_units_used += decision.profile.allocation_units
         self.executions_reserved += 1
@@ -122,5 +133,5 @@ class ResourcePlanner:
                 'limits': asdict(self.limits), 'allocation_units_used': self.allocation_units_used,
                 'executions_reserved': self.executions_reserved,
                 'units_are_billing_records': False,
-                'estimation': '256 MiB + 12 * input bytes + 256 * record count; 25% memory headroom',
+                'estimation': '256 MiB + 12 * input bytes + 256 * record count; 25% memory headroom; incident CPU trials require one requested vCPU per parallel trial',
                 'limitation': 'Uncalibrated sizing heuristic; no speedup, peak-RSS or cost claim.'}

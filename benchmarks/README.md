@@ -81,18 +81,29 @@ python -m benchmarks.validate_release
 
 # Optional live integrations; uses service credits
 OPENAI_MODEL=gpt-5.4-mini python -m benchmarks.validate_release --llm --cloud
+
+# Second workload; local only, or one local and one real Archil run
+python -m benchmarks.validate_release --workload incident
+python -m benchmarks.validate_release --workload incident --cloud
 ```
 
 New evidence goes into ignored `benchmarks/runs/`. Explicit output paths must be
 new. Historical reports are not rewritten to claim that new code ran in the
 cloud. Private logs and resource inventories stay under ignored `.venv/`.
 
-The nine test modules retain product security, numerical verification, budgets,
+The ten test modules retain product security, numerical verification, budgets,
 lifecycle, strategy, and CLI coverage. Eight checks specific to archived validators
 and evaluation metrics are archived with those tools. Seven product regressions
 from the former evaluator tests are retained against the current Controller and
 strategies. One transport test binds a loopback HTTP mock, without contacting a
 real model provider.
+
+Incident validation records file-scope growth, both pool-capacity outcomes,
+cross-execution artifact digests, requested profile changes, and cleanup. It uses
+the same validator rather than a separate phase-specific script. New incident
+results remain in `benchmarks/runs/`; the four curated financial/infrastructure
+artifacts and their checksums are unchanged. Historical replay remains financial.
+Each artifact includes the actual code hashes used in that run.
 
 Cloud tools track and delete only resources they create and verify deletion with
 404. Ambiguous creation/cleanup remains unverified. They do not enumerate or delete

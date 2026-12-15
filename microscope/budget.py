@@ -17,9 +17,10 @@ class WorkspaceBudget:
     max_payload_bytes: int = 5_000_000
     max_runtime_seconds: float = 120
     max_depth: int = 3
+    max_resources: int = 10
 
     def __post_init__(self):
-        for name in ('max_rounds', 'max_accounts', 'max_records', 'max_payload_bytes'):
+        for name in ('max_rounds', 'max_accounts', 'max_resources', 'max_records', 'max_payload_bytes'):
             value = getattr(self, name)
             if type(value) is not int or value <= 0:
                 raise ValueError(f'Invalid budget: {name}')
@@ -33,8 +34,9 @@ class WorkspaceBudget:
 class BudgetManager:
     """Count attempted executions and cumulative input bytes before dispatch.
 
-    Records are the high-water mark of unique transaction records in monotonically
-    expanding snapshots. Repeated transfers count again toward the byte budget.
+    Records are a workload-defined high-water mark in monotonically expanding
+    snapshots. File resources and financial accounts have separate scope caps.
+    Repeated transfers count again toward the byte budget.
     """
 
     def __init__(self, limits=None, clock=time.monotonic):
@@ -62,14 +64,15 @@ class BudgetManager:
         if self.rounds_used >= self.limits.max_rounds:
             raise BudgetExceeded('round_limit_reached')
 
-    def check_scope(self, *, accounts, records, payload_bytes, depth):
+    def check_scope(self, *, records, payload_bytes, depth, accounts=0, resources=0):
         """Validate a proposed export without changing usage or granting access."""
         self.check_runtime()
-        for value in (accounts, records, payload_bytes, depth):
+        for value in (accounts, resources, records, payload_bytes, depth):
             if type(value) is not int or value < 0:
                 raise ValueError('Scope counters must be nonnegative integers')
         checks = (
             (accounts > self.limits.max_accounts, 'account_limit_reached'),
+            (resources > self.limits.max_resources, 'resource_count_limit_reached'),
             (records > self.limits.max_records, 'record_limit_reached'),
             (self.payload_bytes_used + payload_bytes > self.limits.max_payload_bytes,
              'payload_limit_reached'),

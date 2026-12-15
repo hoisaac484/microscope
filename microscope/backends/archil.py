@@ -15,6 +15,7 @@ import time
 import uuid
 from pathlib import Path
 from microscope.resource_planner import ComputeProfile
+from microscope.workload import worker_path
 
 from .local import BackendError, BackendTimeout, MAX_RESULT_BYTES, ROOT, read_result
 
@@ -59,7 +60,9 @@ def validate_result(output, execution_id, field='action'):
 class ArchilBackend:
     mode = 'archil dynamic'
 
-    def __init__(self, cleanup_timeout_seconds=10, inventory_directory=None, compute_only=False):
+    def __init__(self, cleanup_timeout_seconds=10, inventory_directory=None, compute_only=False, worker='financial'):
+        worker_path(worker)
+        self.worker = worker
         self.compute_only = compute_only
         self.compute_profile = ComputeProfile()
         self.directory = tempfile.TemporaryDirectory(prefix='microscope-cloud-controller-')
@@ -82,7 +85,8 @@ class ArchilBackend:
         job = self.work / 'job.json'
         write_private(job, {'operation': operation, 'inventory': str(self.inventory),
                             'work': str(self.work), 'timeout_seconds': timeout,
-                            'deadline': deadline, 'compute_only': self.compute_only,
+                            'deadline': deadline, 'compute_only': self.compute_only or self.worker != 'financial',
+                            'worker': self.worker,
                             'compute_profile': self.compute_profile.as_dict()})
         error_path = self.work / 'error.json'
         error_path.unlink(missing_ok=True)
@@ -170,6 +174,8 @@ def execute_job(job, client, network):
         write_private(inventory, state)
         return
 
+    program = job.get('worker', 'financial')
+    program_path = worker_path(program)
     profile = ComputeProfile.from_dict(job.get('compute_profile', ComputeProfile().as_dict()))
     remaining()
     if not state.get('id'):
@@ -188,14 +194,16 @@ def execute_job(job, client, network):
     execution = {'execution_id': execution_id, 'result_key': result_key,
                  'requested_profile': profile.as_dict(),
                  'payload_bytes': len(payload),
-                 'records': len(json.loads(payload)['transactions']), 'status': 'prepared'}
+                 'records': (len(json.loads(payload)['transactions']) if program == 'financial'
+                             else json.loads(payload)['record_count']),
+                 'worker': program, 'status': 'prepared'}
     state.setdefault('executions', []).append(execution)
     write_private(inventory, state)
     disk.put_object('data.json', payload)
     execution['status'] = 'input_uploaded'
     write_private(inventory, state)
     remaining()
-    disk.put_object('worker.py', (ROOT / 'demo' / 'worker.py').read_bytes())
+    disk.put_object('worker.py', (ROOT / program_path).read_bytes())
     seconds = math.floor(min(remaining(), 300))
     if seconds < 1:
         raise BackendTimeout('runtime_limit_reached')

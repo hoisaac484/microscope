@@ -1,5 +1,8 @@
 # Financial investigation demo
 
+This guide describes the default financial workload. The independent
+[software incident workload](incident/README.md) is selected with `--workload incident`.
+
 This application demonstrates MicroScope infrastructure using synthetic transactions.
 It is not a production financial crime or fraud-detection system. A threshold is
 an example decision rule, not evidence of criminal activity.
@@ -85,7 +88,7 @@ stops and failed investigations return 1, invalid CLI/configuration returns 2.
 - `source_unchanged` and `cleanup` describe source integrity and workspace lifecycle.
 
 Do not treat `status: completed` as certified investigation completeness. The
-separate [fixture evaluator](../benchmarks/README.md#decision-evaluation) applies
+archived [fixture evaluator](../benchmarks/README.md#archived-development-experiments) applies
 an explicitly defined account-history coverage rubric.
 
 ## Walk through the code
@@ -98,8 +101,9 @@ an explicitly defined account-history coverage rubric.
 4. `strategies/aggregate.py` and `deterministic.py` propose rule-based actions.
 5. Optional `task_planner.py`, `prompts.py`, `strategies/llm.py`, and
    `strategies/llm_client.py` provide structured model proposals on the Controller.
-6. `microscope.orchestrator` enforces the same permissions, evidence checks,
-   budgets, independent final verification, and cleanup for every strategy.
+6. `financial/workload.py` owns financial decision state, evidence checks, and
+   final SQL verification. `microscope.orchestrator.run_workload` enforces common
+   dispatch/expansion budgets and cleanup for financial and incident adapters.
 
 The model prompt is frozen at `phase3-agent-v5-decision-state`. Model settings are
 listed in the root `.env.example`; the transport uses the standard library.

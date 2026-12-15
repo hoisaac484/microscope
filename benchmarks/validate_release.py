@@ -15,10 +15,13 @@ from .cloud_test_support import ROOT, load_sdk, redacted, save_report, source_ha
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--cloud', action='store_true', help='Run one real aggregate Archil demo')
+    parser.add_argument('--cloud', action='store_true', help='Run one real Archil demo for the selected workload')
+    parser.add_argument('--workload', choices=('financial', 'incident'), default='financial')
     parser.add_argument('--llm', action='store_true', help='Run one real optional LLM local demo')
     parser.add_argument('--out', help='New evidence path; existing files cannot be overwritten')
     args = parser.parse_args()
+    if args.workload == 'incident' and args.llm:
+        parser.error('Incident validation is rule-based; LLM integration is not implemented')
     run_id = datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '-' + uuid.uuid4().hex[:8]
     output = Path(args.out) if args.out else ROOT / 'benchmarks/runs' / f'release-{run_id}.json'
     if output.exists():
@@ -40,18 +43,22 @@ def main():
     private = ROOT / '.venv' / ('release-validation-' + run_id)
     private.mkdir(mode=0o700, parents=True)
     cases = [('default_local', []), ('historical_replay', ['--replay'])]
+    if args.workload == 'incident':
+        cases = [('incident_local', ['--workload', 'incident'])]
     if args.llm:
         cases.append(('optional_llm_local', ['--agent', 'llm', '--scenario', 'simple',
                       '--request', 'Summarize the outgoing total for account 1024 only; do not investigate counterparties.']))
     if args.cloud:
-        cases.append(('default_aggregate_cloud', ['--cloud']))
+        cases.append(('incident_cloud', ['--workload', 'incident', '--cloud']) if args.workload == 'incident'
+                     else ('default_aggregate_cloud', ['--cloud']))
     save_report(output, evidence)
     try:
         for name, options in cases:
             print('Running: ' + name, flush=True)
             env = os.environ.copy()
             llm = name == 'optional_llm_local'
-            cloud = name == 'default_aggregate_cloud'
+            cloud = name in ('default_aggregate_cloud', 'incident_cloud')
+            incident = name.startswith('incident_')
             if not llm:
                 env.update(OPENAI_API_KEY='', OPENAI_MODEL='', OPENAI_BASE_URL='')
             if not cloud:
@@ -79,6 +86,21 @@ def main():
                               historical_label=report['mode'] == 'historical replay',
                               unchanged_recorded_evidence=report['recorded_evidence'] == original,
                               unchanged_cloud_sample=report.get('selected_sample') == selected)
+            elif incident:
+                checks.update(completed=report['status'] == 'completed',
+                              strategy=report['agent'] == 'incident_rules',
+                              verification=report['verification_mode'] == 'diagnostic',
+                              diagnostic=report['diagnostic_verified'] is True,
+                              failure_reproduced=report['findings']['timeouts_before'] == [10, 10],
+                              counterfactual=report['findings']['timeouts_after'] == [0, 0],
+                              persistence=report['persistent_artifacts_verified'] == ['incident-diagnose.json', 'incident-inspect.json'],
+                              scoped_files=[len(stage['scope']) for stage in report['stages']] == [1, 3, 4],
+                              requested_vcpu=[stage['resource_plan']['profile']['vcpu'] for stage in report['stages']] == [1, 1, 2],
+                              no_customer_provisioning=report['customer_resources_provisioned'] is False,
+                              no_llm_calls='llm_calls' not in report,
+                              source=report['source_unchanged'] is True,
+                              cleanup=report['cleanup']['verified'] is True,
+                              environment=report['execution_environment'] == ('archil_cloud' if cloud else 'local_simulation'))
             else:
                 checks.update(completed=report['status'] == 'completed',
                               strategy=report['agent'] == ('llm' if llm else 'aggregate'),

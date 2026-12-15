@@ -1,7 +1,8 @@
-"""Run the financial demo with optional cloud compute or LLM decisions.
+"""Run financial or software-incident workloads with optional cloud compute.
 
 Defaults: local simulation, aggregate-payment strategy, adaptive resource plans,
 strict verification, and automatic cleanup. No API keys are needed locally.
+Incident mode uses fixed diagnostic rules and does not support LLM decisions.
 """
 
 import argparse
@@ -55,6 +56,9 @@ def replay(name):
 
 def execute(args):
     """Select a decision provider independently from the execution backend."""
+    if args.workload == 'incident':
+        from .incident.run import execute as execute_incident
+        return execute_incident(args)
     limits = WorkspaceBudget(**{key: getattr(args, key) for key in WorkspaceBudget.__dataclass_fields__
                                 if getattr(args, key) is not None})
     resources = ResourcePlanner(args.resource_policy or 'adaptive', ResourceLimits(**{
@@ -108,6 +112,9 @@ def execute(args):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--workload', choices=('financial', 'incident'), help='Default: financial')
+    parser.add_argument('--incident-case', choices=('failing', 'healthy'), help='Synthetic incident fixture (default: failing)')
+    parser.add_argument('--diagnostic-trials', type=int, choices=(1, 2, 4), help='Parallel CPU-heavy burst trials (incident only; default: 2)')
     environment = parser.add_mutually_exclusive_group()
     environment.add_argument('--cloud', action='store_true', help='Use real Archil MicroVMs (requires Archil key)')
     environment.add_argument('--replay', nargs='?', const='release-validation',
@@ -122,7 +129,7 @@ def main(argv=None):
                         help='Default: strict locally, targeted in cloud; coverage is recorded')
     parser.add_argument('--resource-policy', choices=('fixed', 'adaptive'), help='Default: adaptive')
     parser.add_argument('--allowed-accounts', help='Trusted comma-separated account grants')
-    for name in ('rounds', 'accounts', 'records', 'payload-bytes', 'depth', 'vcpu', 'memory-mib', 'allocation-units'):
+    for name in ('rounds', 'accounts', 'resources', 'records', 'payload-bytes', 'depth', 'vcpu', 'memory-mib', 'allocation-units'):
         parser.add_argument('--max-' + name, type=int)
     parser.add_argument('--max-runtime-seconds', type=float)
     parser.add_argument('--out', default='report.json', help='Output JSON (default: report.json)')
@@ -134,6 +141,11 @@ def main(argv=None):
             parser.error('Replay uses recorded settings; execution options cannot be applied to historical evidence')
         report = replay(args.replay)
     else:
+        if args.workload == 'incident':
+            if any(getattr(args, name) is not None for name in ('agent', 'request', 'scenario', 'rows', 'verification', 'allowed_accounts', 'max_accounts')):
+                parser.error('Incident uses a registered rule-based diagnostic; financial/LLM options are not supported')
+        elif args.incident_case is not None or args.diagnostic_trials is not None:
+            parser.error('Incident fixture options require --workload incident')
         if args.rows is not None and (args.rows < 0 or args.scenario not in (None, 'baseline')):
             parser.error('--rows must be nonnegative and is only used by the baseline scenario')
         try:
