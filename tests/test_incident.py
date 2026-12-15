@@ -56,6 +56,36 @@ class TestIncident(unittest.TestCase):
         self.assertTrue(report['cleanup']['verified'])
         return report, backend
 
+    def test_progress_observer_cannot_mutate_scope_or_verification(self):
+        events = []
+        backend = RecordingBackend()
+        self.addCleanup(backend.close)
+        def progress(event):
+            events.append(event['event'])
+            if 'stage' in event:
+                event['stage']['scope'].append(CUSTOMERS)
+                event['stage']['status'] = 'observer_modified'
+        report = run_workload(IncidentWorkload(self.root), backend=backend,
+                              resource_planner=ResourcePlanner('adaptive'), progress=progress)
+        self.assertEqual(report['status'], 'completed')
+        self.assertNotIn(CUSTOMERS, report['scope'])
+        self.assertTrue(all(stage['status'] == 'completed' for stage in report['stages']))
+        self.assertEqual(events.count('stage_started'), 3)
+        self.assertEqual(events.count('scope_expanded'), 2)
+        self.assertEqual(events[-2:], ['cleanup_started', 'cleanup_finished'])
+
+    def test_progress_failure_does_not_skip_budget_denial_or_cleanup(self):
+        backend = RecordingBackend()
+        self.addCleanup(backend.close)
+        def broken_output(event):
+            raise BrokenPipeError('Output stream closed')
+        report = run_workload(IncidentWorkload(self.root), backend=backend,
+                              limits=WorkspaceBudget(max_rounds=1),
+                              resource_planner=ResourcePlanner('adaptive'), progress=broken_output)
+        self.assertEqual(report['reason'], 'round_limit_reached')
+        self.assertEqual(len(backend.payloads), 1)
+        self.assertTrue(report['cleanup']['verified'])
+
     def test_real_three_stage_diagnostics_expand_data_and_read_persistent_artifacts(self):
         with patch.dict('sys.modules', {'archil': None, 'demo.financial.strategies.llm_client': None}):
             report, backend = self.run_incident()

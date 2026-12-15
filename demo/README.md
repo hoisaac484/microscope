@@ -11,6 +11,11 @@ Add `--cloud` to use Archil. Financial decisions default to aggregate rules and
 optionally support `--agent llm`. Incident decisions use registered diagnostic
 rules only. Local execution requires no API keys and is a simulation, not a sandbox.
 
+Both workloads print live stage progress: approved scope, requested compute,
+execution, verification, expansion, and cleanup. Incident progress also shows
+persistent-artifact checks and timeout counts. Add `--quiet` to keep only the final
+summary. Raw worker logs, payloads, credentials, and disk identifiers are not streamed.
+
 `demo/run.py` owns shared argument parsing, application dispatch, and truthful
 historical replay. Each application owns its source/broker, worker, verification
 contract, and decisions. Financial modules and strategies live entirely under

@@ -45,11 +45,13 @@ def execute(args):
         from .incident.run import execute as execute_workload
     else:
         from .financial.run import execute as execute_workload
-    return execute_workload(args)
+    from .progress import TerminalProgress
+    return execute_workload(args, progress=None if args.quiet else TerminalProgress())
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--quiet', action='store_true', help='Show only the final summary, without live progress')
     parser.add_argument('--workload', choices=('financial', 'incident'), help='Default: financial')
     parser.add_argument('--incident-case', choices=('failing', 'healthy'), help='Synthetic incident fixture (default: failing)')
     parser.add_argument('--diagnostic-trials', type=int, choices=(1, 2, 4), help='Parallel CPU-heavy burst trials (incident only; default: 2)')
@@ -75,7 +77,7 @@ def main(argv=None):
     if Path(args.out).resolve().is_relative_to((ROOT / 'benchmarks/results').resolve()):
         parser.error('Write new execution reports outside the curated historical evidence directory')
     if args.replay:
-        if any(value is not None for key, value in vars(args).items() if key not in ('replay', 'out', 'cloud')):
+        if any(value is not None for key, value in vars(args).items() if key not in ('replay', 'out', 'cloud', 'quiet')):
             parser.error('Replay uses recorded settings; execution options cannot be applied to historical evidence')
         report = replay(args.replay)
     else:

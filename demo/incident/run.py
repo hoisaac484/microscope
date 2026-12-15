@@ -10,7 +10,7 @@ from .scenario import seed_incident
 from .workload import IncidentWorkload
 
 
-def execute(args):
+def execute(args, *, progress=None):
     limits = WorkspaceBudget(**{key: getattr(args, key) for key in WorkspaceBudget.__dataclass_fields__
                                 if getattr(args, key) is not None})
     resources = ResourcePlanner(args.resource_policy or 'adaptive', ResourceLimits(**{
@@ -28,7 +28,8 @@ def execute(args):
             source = seed_incident(Path(directory) / 'enterprise',
                                    parallel_trials=args.diagnostic_trials or 2,
                                    healthy=args.incident_case == 'healthy')
-            report = run_workload(IncidentWorkload(source), backend=backend, limits=limits, resource_planner=resources)
+            report = run_workload(IncidentWorkload(source), backend=backend, limits=limits,
+                                  resource_planner=resources, progress=progress)
     except BaseException:
         backend.close()
         raise

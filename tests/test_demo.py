@@ -30,6 +30,29 @@ class TestDemoCLI(unittest.TestCase):
             code = main([*options, '--out', str(self.output)])
         return code, json.loads(self.output.read_text())
 
+    def test_incident_cli_streams_progress_and_quiet_preserves_report(self):
+        for quiet in (False, True):
+            output = io.StringIO()
+            args = ['--workload', 'incident', '--out', str(self.output)]
+            with self.subTest(quiet=quiet), redirect_stdout(output):
+                code = main(args + (['--quiet'] if quiet else []))
+            report = json.loads(self.output.read_text())
+            self.assertEqual(code, 0)
+            self.assertTrue(report['diagnostic_verified'])
+            self.assertTrue(report['cleanup']['verified'])
+            self.assertIn('Report:', output.getvalue())
+            if quiet:
+                self.assertNotIn('[Stage', output.getvalue())
+            else:
+                self.assertIn('[Stage 1] Inspect application logs', output.getvalue())
+                self.assertIn('[Stage 3] Reproduce failure', output.getvalue())
+                self.assertIn('10 timeouts before -> 0', output.getvalue())
+                self.assertIn('not enforced locally', output.getvalue())
+                self.assertIn('[Cleanup] Verified:', output.getvalue())
+                self.assertLess(output.getvalue().index('Running local worker'),
+                                output.getvalue().index('Verification passed'))
+            self.assertNotIn('private-customer-canary', output.getvalue())
+
     def test_default_aggregate_local_needs_neither_keys_nor_optional_modules(self):
         with patch.dict('sys.modules', {'archil': None, 'demo.financial.strategies.llm_client': None}), \
              patch('microscope.configuration.load_settings', side_effect=AssertionError('unexpected configuration load')):

@@ -19,7 +19,7 @@ def parse_target(request):
     return int(match.group(1))
 
 
-def execute(args):
+def execute(args, *, progress=None):
     """Select a decision provider independently from the execution backend."""
     limits = WorkspaceBudget(**{key: getattr(args, key) for key in WorkspaceBudget.__dataclass_fields__
                                 if getattr(args, key) is not None})
@@ -62,7 +62,7 @@ def execute(args):
                 seed_scenario(path, scenario)
             report = run_workspace(path, target, limits=limits, policy=policy, backend=backend,
                                    provider=provider, planner=planner, request=request,
-                                   verification=verification, resource_planner=resources)
+                                   verification=verification, resource_planner=resources, progress=progress)
     except BaseException:
         # The orchestrator owns cleanup once called; seeding failures also release local state.
         backend.close()
