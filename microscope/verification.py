@@ -1,6 +1,6 @@
 """Observation consistency or targeted evidence checks, separate from computation.
 
-Targeted verification does not regroup all transactions or call demo.worker.summarize.
+Targeted verification does not regroup all transactions or call demo.financial.worker.summarize.
 It indexes the approved snapshot for evidence membership and checks account totals
 with independent SQL. Sampled edge aggregates and omitted edges remain unproven.
 """
@@ -59,7 +59,7 @@ def verify_observation(observation, data, broker, mode):
         raise ValueError('Unknown observation verification mode')
     validate_observation_schema(observation, data)
     if mode == 'strict':
-        from demo.worker import summarize
+        from demo.financial.worker import summarize
         if json.dumps(observation, sort_keys=True) != json.dumps(summarize(data), sort_keys=True):
             raise InvalidAction('observation_mismatch')
         return {

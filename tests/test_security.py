@@ -4,8 +4,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from demo.scenarios import seed_scenario
-from demo.strategies.llm import LLMDecisionProvider
+from demo.financial.scenarios import seed_scenario
+from demo.financial.strategies.llm import LLMDecisionProvider
 from microscope.budget import WorkspaceBudget
 from microscope.orchestrator import run_workspace
 from microscope.policy import PermissionPolicy

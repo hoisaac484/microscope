@@ -4,9 +4,9 @@ import unittest
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
-from demo.scenarios import seed_scenario
-from demo.strategies.deterministic import DeterministicProvider
-from demo.strategies.llm import LLMDecisionProvider
+from demo.financial.scenarios import seed_scenario
+from demo.financial.strategies.deterministic import DeterministicProvider
+from demo.financial.strategies.llm import LLMDecisionProvider
 from microscope.backends.local import BackendError, LocalBackend
 from microscope.budget import BudgetExceeded, BudgetManager, WorkspaceBudget
 from microscope.orchestrator import run_workspace

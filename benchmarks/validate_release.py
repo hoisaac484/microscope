@@ -29,7 +29,7 @@ def main():
     if args.cloud:
         load_sdk()
     if args.llm:
-        from demo.strategies.llm_client import load_llm_settings
+        from demo.financial.strategies.llm_client import load_llm_settings
         load_llm_settings()
     evidence = {'experiment': 'Release entry-point validation', 'status': 'running',
                 'started_at_utc': datetime.now(timezone.utc).isoformat(),

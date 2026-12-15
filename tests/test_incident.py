@@ -57,7 +57,7 @@ class TestIncident(unittest.TestCase):
         return report, backend
 
     def test_real_three_stage_diagnostics_expand_data_and_read_persistent_artifacts(self):
-        with patch.dict('sys.modules', {'archil': None, 'demo.strategies.llm_client': None}):
+        with patch.dict('sys.modules', {'archil': None, 'demo.financial.strategies.llm_client': None}):
             report, backend = self.run_incident()
         self.assertEqual(report['status'], 'completed')
         self.assertTrue(report['diagnostic_verified'])

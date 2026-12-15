@@ -1,9 +1,8 @@
-"""Controller-side decision contract shared by deterministic and LLM strategies."""
+"""Bounded JSON parsing shared by trusted workload adapters and transports."""
 
 import json
-from typing import Protocol
 
-from microscope.policy import InvalidAction
+from .policy import InvalidAction
 
 MAX_JSON_BYTES = 64 * 1024
 
@@ -28,12 +27,3 @@ def strict_json(output):
         return json.loads(output, object_pairs_hook=unique, parse_constant=reject)
     except (ValueError, UnicodeError, RecursionError):
         raise InvalidAction('invalid_json') from None
-
-
-class DecisionProvider(Protocol):
-    """Propose one action; only the controller may approve or execute it."""
-
-    name: str
-
-    def decide(self, context: dict, timeout_seconds: float) -> dict:
-        ...

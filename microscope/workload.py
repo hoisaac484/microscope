@@ -31,7 +31,7 @@ class Workload(Protocol):
 
 def worker_path(name):
     """Return only a registered, repository-owned worker; never a supplied path."""
-    programs = {'financial': 'demo/worker.py', 'incident': 'demo/incident/worker.py'}
+    programs = {'financial': 'demo/financial/worker.py', 'incident': 'demo/incident/worker.py'}
     if type(name) is not str or name not in programs:
         raise ValueError('Unknown registered worker')
     return programs[name]

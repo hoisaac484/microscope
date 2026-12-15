@@ -11,6 +11,7 @@ adds file-level grants, a diagnostic schema, and a fixed software reproduction.
 |---|---|
 | `microscope/orchestrator.py` | Bound the execution loop; validate observations/actions; commit scope only after checks; report and clean up |
 | `microscope/workload.py` | Trusted adapter protocol, proposed expansion, and fixed worker registry |
+| `microscope/protocol.py` | Bounded JSON parsing shared across workloads and transports |
 | `microscope/budget.py` | Immutable task limits, monotonic deadlines, execution/byte accounting |
 | `microscope/policy.py` | Strict transaction-action schema, explicit grants, SQL-backed expansion evidence |
 | `microscope/verification.py` | Strict summary consistency or targeted evidence checks; coverage metadata |
@@ -18,9 +19,9 @@ adds file-level grants, a diagnostic schema, and a fixed software reproduction.
 | `microscope/configuration.py` | Load selected literal `.env` settings without shell evaluation |
 | `microscope/backends/local.py` | Bounded trusted subprocess, fresh output, credential filtering, cleanup |
 | `microscope/backends/archil.py` | Bounded SDK helper, owned disk, per-execution nonce, deny-egress, deletion verification |
-| `demo/broker.py` | Read-only financial snapshot and independent SQL reference totals |
-| `demo/worker.py` | Fixed summary computation; no LLM, generated code, or source access |
-| `demo/strategies/` | Interchangeable aggregate, single-payment, and optional LLM decisions |
+| `demo/financial/broker.py` | Read-only financial snapshot and independent SQL reference totals |
+| `demo/financial/worker.py` | Fixed summary computation; no LLM, generated code, or source access |
+| `demo/financial/strategies/` | Interchangeable aggregate, single-payment, and optional LLM decisions |
 | `demo/financial/workload.py` | Financial observation/action handling, decision state, SQL finish checks |
 | `demo/incident/` | File authorization, diagnostic evidence, persisted artifacts, concurrent tests |
 
@@ -38,6 +39,10 @@ Cleanup runs on normal completion, controlled stops, and failures.
 The Controller checks round/scope/resource headroom before invoking `commit`.
 Adapters are trusted code; untrusted strategies cannot register workers or change
 limits. `run_workspace` remains the compatibility entry point for financial callers.
+No shared infrastructure module imports an application's decision strategy.
+The incident adapter and shared Controller can be imported without loading the
+financial application. Each application's `run.py` constructs its selected
+providers; the shared `demo/run.py` only dispatches to that application.
 
 `approved_scope` and `inspected_accounts` describe provisioned histories, not all
 accounts that could be authorized. Visible uninvestigated recipients and remaining
@@ -164,10 +169,15 @@ git show release-evidence-archive:benchmarks/results/strategy-evaluation.json
 
 Core modules moved from `core/` and `infrastructure/` to `microscope/` and
 `microscope/backends/`. Resource planning and configuration moved there too.
-The broker, standalone worker, fixtures, planners, prompts, and strategies moved
-to `demo/`. Historical two-round functions moved from root `microscope.py` to
-`benchmarks/legacy.py`; the shared source generator lives in `demo/scenarios.py`.
+The financial broker, standalone worker, fixtures, planners, prompts, and strategies
+now live under `demo/financial/`. Historical two-round functions moved from root `microscope.py` to
+`benchmarks/legacy.py`; the shared source generator lives in `demo/financial/scenarios.py`.
 The public CLI is `python -m demo.run`, without `--dynamic`.
+Financial programmatic imports use `demo.financial.*`; the former top-level
+`demo.*` module paths are removed. Both registered worker files retain their
+contents; their upload locations are resolved by the updated fixed registry.
+Recorded validation hashes are immutable. New validation runs carry hashes for
+the relocated files and the shared protocol module.
 
 No financial investigation prompt was tuned for the second workload. Financial
 policy/verification remain compatibility APIs; the shared loop delegates domain

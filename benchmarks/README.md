@@ -104,6 +104,9 @@ the same validator rather than a separate phase-specific script. New incident
 results remain in `benchmarks/runs/`; the four curated financial/infrastructure
 artifacts and their checksums are unchanged. Historical replay remains financial.
 Each artifact includes the actual code hashes used in that run.
+The financial module relocation updates worker upload paths, subprocess module
+names, and current validation hashes. Curated reports retain their original
+content and source hashes; no historical run is relabeled as a run of the new layout.
 
 Cloud tools track and delete only resources they create and verify deletion with
 404. Ambiguous creation/cleanup remains unverified. They do not enumerate or delete

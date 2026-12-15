@@ -6,11 +6,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from demo.broker import ScopedBroker
-from demo.scenarios import seed_scenario
-from demo.strategies.deterministic import DeterministicProvider
-from demo.strategies.llm import LLMDecisionProvider
-from demo.worker import summarize
+from demo.financial.broker import ScopedBroker
+from demo.financial.scenarios import seed_scenario
+from demo.financial.strategies.deterministic import DeterministicProvider
+from demo.financial.strategies.llm import LLMDecisionProvider
+from demo.financial.worker import summarize
 from microscope.backends.local import LocalBackend
 from microscope.budget import BudgetManager, WorkspaceBudget
 from microscope.orchestrator import run_workspace
@@ -37,7 +37,7 @@ class TestObservationVerification(unittest.TestCase):
                                   self.data, self.broker, mode)
 
     def test_targeted_never_repeats_worker_computation(self):
-        with patch('demo.worker.summarize', side_effect=AssertionError('must not recompute')):
+        with patch('demo.financial.worker.summarize', side_effect=AssertionError('must not recompute')):
             coverage = self.verify()
         self.assertFalse(coverage['full_recomputation'])
         self.assertEqual(coverage['evidence_ids_checked'], 30)
@@ -49,7 +49,7 @@ class TestObservationVerification(unittest.TestCase):
         omitted['edges'] = []
         with self.assertRaisesRegex(InvalidAction, 'observation_mismatch'):
             self.verify(omitted, mode='strict')
-        with patch('demo.worker.summarize', wraps=summarize) as compute:
+        with patch('demo.financial.worker.summarize', wraps=summarize) as compute:
             coverage = self.verify(mode='strict')
         compute.assert_called_once()
         self.assertTrue(coverage['full_recomputation'])
@@ -125,7 +125,7 @@ class TestObservationVerification(unittest.TestCase):
             return observation
         client = ScriptedClient([finish])
         backend = Observations(omit)
-        with patch('demo.worker.summarize', side_effect=AssertionError('controller recomputation')):
+        with patch('demo.financial.worker.summarize', side_effect=AssertionError('controller recomputation')):
             report = run_workspace(self.path, provider=LLMDecisionProvider(client),
                                    backend=backend, verification='targeted')
         self.assertEqual(report['status'], 'completed')

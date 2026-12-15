@@ -8,14 +8,14 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from demo.scenarios import seed, seed_scenario
-from demo.strategies.aggregate import AggregatePaymentProvider
-from demo.strategies.deterministic import DeterministicProvider
+from demo.financial.scenarios import seed, seed_scenario
+from demo.financial.strategies.aggregate import AggregatePaymentProvider
+from demo.financial.strategies.deterministic import DeterministicProvider
 from microscope.budget import WorkspaceBudget
 from microscope.orchestrator import run_workspace
 from microscope.policy import PermissionPolicy
 from microscope.resource_planner import ResourceLimits, ResourcePlanner
-from demo.worker import analyze_dynamic
+from demo.financial.worker import analyze_dynamic
 
 
 def request(account, evidence, table='transactions'):

@@ -23,7 +23,7 @@ from pathlib import Path
 from microscope.configuration import load_archil_environment
 
 ROOT = Path(__file__).resolve().parents[1]
-from demo.scenarios import seed
+from demo.financial.scenarios import seed
 
 
 def plan(request):
@@ -120,7 +120,7 @@ def local_run(work, data, stage):
 
     # A subprocess runs separately but does not provide security isolation.
     subprocess.run(
-        [sys.executable, str(ROOT / "demo" / "worker.py"), str(input_path), str(stage)],
+        [sys.executable, str(ROOT / "demo" / "financial" / "worker.py"), str(input_path), str(stage)],
         check=True,
     )
     return json.loads(output_path.read_text())
@@ -144,7 +144,7 @@ class Cloud:
 
         # `work` is unused here; the signature matches local_run().
         self.disk.put_object("data.json", json.dumps(data).encode())
-        self.disk.put_object("worker.py", (ROOT / "demo" / "worker.py").read_bytes())
+        self.disk.put_object("worker.py", (ROOT / "demo" / "financial" / "worker.py").read_bytes())
 
         # These fixed resources match the demo plan; sizing is not dynamic yet.
         process = self.disk.exec(

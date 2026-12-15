@@ -165,7 +165,7 @@ with the evaluator; optional LLMs still have known early-stop limitations.
 |---|---|
 | `microscope/` | Orchestration, budgets, policy, verification, resource planning, backends |
 | `demo/` | Shared CLI, financial implementation, and incident implementation |
-| `demo/financial/` | Financial adapter for the shared Controller; existing imports remain compatible |
+| `demo/financial/` | Financial application, worker, adapter, and decision strategies |
 | `demo/incident/` | File broker, synthetic service, rule strategy, diagnostic worker, verification |
 | `tests/` | Security, correctness, lifecycle, agent, and entry-point regressions |
 | `benchmarks/` | Four evidence groups, immutable reports, reproduction tools |
@@ -175,7 +175,7 @@ with the evaluator; optional LLMs still have known early-stop limitations.
 python -m unittest discover -s tests -v
 ```
 
-The suite has 165 passing tests across ten modules, including 19 incident tests. Eight checks
+The suite has 167 passing tests across ten modules, including 19 incident tests. Eight checks
 specific to retired experiment tools are archived with those tools; product
 security, budget, correctness, lifecycle, and strategy regressions remain.
 
@@ -184,6 +184,9 @@ The common execution loop contains no financial decision logic. Financial policy
 and verification remain compatibility APIs, while incident checks live with that
 adapter. This supports two registered workloads, not arbitrary third-party plugins.
 See the [demo guide](demo/README.md) and [architecture](docs/ARCHITECTURE.md).
+Financial Python imports now use `demo.financial.*`; all existing CLI commands
+remain unchanged. Shared JSON parsing lives in `microscope/protocol.py`, and
+incident does not import financial strategies.
 The old `microscope.py --dynamic` entry point is replaced by `python -m demo.run`.
 Historical two-round code remains only in `benchmarks/legacy.py` for reproduction.
 Development validators, evaluation code, their tests, and older reports are

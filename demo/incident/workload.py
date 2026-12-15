@@ -3,7 +3,7 @@
 import json
 from copy import deepcopy
 
-from demo.strategies.base import strict_json
+from microscope.protocol import strict_json
 from microscope.policy import InvalidAction
 from microscope.workload import Expansion
 from .broker import FileBroker, source_digest

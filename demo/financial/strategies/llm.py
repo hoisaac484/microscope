@@ -1,7 +1,7 @@
 """LLM strategy consumes computed approved evidence on the controller only."""
 
 from microscope.policy import InvalidAction, validate_action
-from demo.prompts import DECISION_PROMPT, decision_schema
+from demo.financial.prompts import DECISION_PROMPT, decision_schema
 
 
 class LLMDecisionProvider:

@@ -32,7 +32,7 @@ class MeasuredCloud:
         measurement['payload_sha256'] = hashlib.sha256(payload).hexdigest()
         started = time.perf_counter()
         self.disk.put_object('data.json', payload)
-        self.disk.put_object('worker.py', (ROOT / 'demo' / 'worker.py').read_bytes())
+        self.disk.put_object('worker.py', (ROOT / 'demo' / 'financial' / 'worker.py').read_bytes())
         self.disk.put_object('benchmark_probe.py', (ROOT / 'benchmarks' / 'benchmark_probe.py').read_bytes())
         measurement['upload_s'] = time.perf_counter() - started
 

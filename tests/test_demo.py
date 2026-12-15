@@ -3,6 +3,8 @@
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr, redirect_stdout
@@ -11,6 +13,8 @@ from unittest.mock import patch
 
 from demo.run import ROOT, main
 from microscope.backends.local import LocalBackend
+from microscope.policy import InvalidAction
+from microscope.protocol import strict_json
 from test_agents import finish
 from test_agents import ScriptedClient, ready_plan
 
@@ -27,7 +31,7 @@ class TestDemoCLI(unittest.TestCase):
         return code, json.loads(self.output.read_text())
 
     def test_default_aggregate_local_needs_neither_keys_nor_optional_modules(self):
-        with patch.dict('sys.modules', {'archil': None, 'demo.strategies.llm_client': None}), \
+        with patch.dict('sys.modules', {'archil': None, 'demo.financial.strategies.llm_client': None}), \
              patch('microscope.configuration.load_settings', side_effect=AssertionError('unexpected configuration load')):
             code, report = self.invoke()
         self.assertEqual(code, 0)
@@ -41,8 +45,33 @@ class TestDemoCLI(unittest.TestCase):
         self.assertTrue(report['cleanup']['verified'])
         self.assertNotIn('llm_calls', report)
 
+    def test_incident_and_infrastructure_import_without_financial_application(self):
+        script = '''
+import importlib.abc
+import sys
+class BlockFinancial(importlib.abc.MetaPathFinder):
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == 'demo.financial' or fullname.startswith('demo.financial.'):
+            raise AssertionError('Unexpected financial dependency: ' + fullname)
+sys.meta_path.insert(0, BlockFinancial())
+import microscope.orchestrator
+import microscope.protocol
+import demo.incident.workload
+import demo.incident.run
+'''
+        result = subprocess.run([sys.executable, '-c', script], cwd=ROOT,
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shared_json_parser_rejects_ambiguous_or_oversized_input(self):
+        self.assertEqual(strict_json(b'{"ok":true}'), {'ok': True})
+        for value in (b'{"ok":1,"ok":2}', b'{"n":NaN}', b'{"n":Infinity}',
+                      b'x' * (64 * 1024 + 1), b'\xff', '{"ok":true}'):
+            with self.subTest(value_type=type(value).__name__), self.assertRaises(InvalidAction):
+                strict_json(value)
+
     def test_cloud_selection_is_independent_of_model_configuration(self):
-        with patch.dict('sys.modules', {'demo.strategies.llm_client': None}), \
+        with patch.dict('sys.modules', {'demo.financial.strategies.llm_client': None}), \
              patch('microscope.configuration.load_archil_environment') as configure, \
              patch('microscope.backends.archil.ArchilBackend', side_effect=lambda **kw: LocalBackend(**kw)):
             code, report = self.invoke('--cloud', '--scenario', 'repeated-small')
@@ -65,8 +94,8 @@ class TestDemoCLI(unittest.TestCase):
 
     def test_llm_configuration_is_only_loaded_on_opt_in(self):
         client = ScriptedClient([{'plan': ready_plan()}, finish])
-        with patch('demo.strategies.llm_client.load_llm_settings', return_value={}) as configure, \
-             patch('demo.strategies.llm_client.LLMClient', return_value=client):
+        with patch('demo.financial.strategies.llm_client.load_llm_settings', return_value={}) as configure, \
+             patch('demo.financial.strategies.llm_client.LLMClient', return_value=client):
             code, report = self.invoke('--agent', 'llm', '--scenario', 'simple')
         configure.assert_called_once_with()
         self.assertEqual(code, 0)
@@ -86,8 +115,8 @@ class TestDemoCLI(unittest.TestCase):
 
     def test_unsupported_llm_plan_does_not_become_rule_based_execution(self):
         client = ScriptedClient([{'plan': {**ready_plan(), 'status': 'unsupported', 'target': None}}])
-        with patch('demo.strategies.llm_client.load_llm_settings', return_value={}), \
-             patch('demo.strategies.llm_client.LLMClient', return_value=client):
+        with patch('demo.financial.strategies.llm_client.load_llm_settings', return_value={}), \
+             patch('demo.financial.strategies.llm_client.LLMClient', return_value=client):
             code, report = self.invoke('--agent', 'llm', '--scenario', 'simple')
         self.assertEqual(code, 1)
         self.assertEqual(report['status'], 'escalated')

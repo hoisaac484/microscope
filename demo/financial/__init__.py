@@ -1,1 +1,1 @@
-"""Financial workload adapter; existing demo imports remain compatible."""
+"""Financial investigation application, worker, and decision strategies."""

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from benchmarks.cloud_test_support import source_hashes
-from demo.worker import analyze_dynamic, summarize
+from demo.financial.worker import analyze_dynamic, summarize
 from microscope.backends.archil import ArchilBackend, execute_job, validate_result, write_private
 from microscope.backends.local import BackendError, BackendTimeout, LocalBackend
 from microscope.configuration import load_archil_environment
@@ -81,8 +81,8 @@ class TestLocalBackend(unittest.TestCase):
     def test_timeout_really_terminates_local_process(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            (root / 'demo').mkdir()
-            (root / 'demo' / 'worker.py').write_text(
+            (root / 'demo' / 'financial').mkdir(parents=True)
+            (root / 'demo' / 'financial' / 'worker.py').write_text(
                 "import time\ntime.sleep(60)\n"
             )
             backend = LocalBackend()
@@ -158,7 +158,7 @@ class TestArchilBackend(unittest.TestCase):
 
     def test_real_worker_writes_execution_specific_envelope(self):
         execution_id = 'a' * 32
-        worker = Path(__file__).resolve().parents[1] / 'demo' / 'worker.py'
+        worker = Path(__file__).resolve().parents[1] / 'demo' / 'financial' / 'worker.py'
         subprocess.run([sys.executable, str(worker), str(self.work / 'data.json'),
                         '--dynamic', '--execution-id', execution_id], check=True, timeout=30)
         output = (self.work / f'result-{execution_id}.json').read_bytes()
@@ -348,7 +348,7 @@ class TestConfiguration(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for name in ('demo/run.py', 'benchmarks/probe.py', 'microscope/budget.py',
-                         'microscope/backends/local.py', 'demo/prompts.py', 'demo/scenarios.py',
+                         'microscope/backends/local.py', 'demo/financial/prompts.py', 'demo/financial/scenarios.py',
                          'tests/probe.py', '.venv/private.py'):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
@@ -357,7 +357,7 @@ class TestConfiguration(unittest.TestCase):
                 fingerprints = source_hashes()
             self.assertEqual(set(fingerprints), {
                 'demo/run.py', 'benchmarks/probe.py', 'microscope/budget.py',
-                'microscope/backends/local.py', 'demo/prompts.py', 'demo/scenarios.py', 'tests/probe.py',
+                'microscope/backends/local.py', 'demo/financial/prompts.py', 'demo/financial/scenarios.py', 'tests/probe.py',
             })
 
 

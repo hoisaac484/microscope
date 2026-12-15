@@ -17,8 +17,8 @@ from urllib.parse import urlsplit
 from microscope.configuration import ROOT, load_settings
 from microscope.policy import InvalidAction
 from microscope.backends.local import BackendError, BackendTimeout
-from .base import strict_json
-from demo.prompts import PROMPT_VERSION
+from microscope.protocol import strict_json
+from demo.financial.prompts import PROMPT_VERSION
 
 MAX_HTTP_BYTES = 256 * 1024
 
@@ -87,7 +87,7 @@ class LLMClient:
             environment = {name: os.environ[name] for name in ('PATH', 'LANG', 'LC_ALL', 'SYSTEMROOT')
                            if name in os.environ}
             result = subprocess.run(
-                [sys.executable, '-m', 'demo.strategies.llm_client', '--request'],
+                [sys.executable, '-m', 'demo.financial.strategies.llm_client', '--request'],
                 input=json.dumps(job).encode(), capture_output=True, timeout=timeout,
                 cwd=ROOT, env=environment, check=False,
             )

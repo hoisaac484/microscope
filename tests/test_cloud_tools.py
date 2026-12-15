@@ -12,7 +12,7 @@ from unittest.mock import patch
 
 from benchmarks import cloud_test_support as support
 from benchmarks.benchmark_resources import make_dataset
-from demo.worker import analyze
+from demo.financial.worker import analyze
 
 
 class TestEvidencePreservation(unittest.TestCase):

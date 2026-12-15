@@ -6,7 +6,7 @@ import time
 from copy import deepcopy
 from pathlib import Path
 
-from demo.broker import ScopedBroker
+from demo.financial.broker import ScopedBroker
 from microscope.backends.local import MAX_RESULT_BYTES
 from microscope.policy import InvalidAction, PermissionPolicy, validate_action
 from microscope.verification import MODES, verify_observation
@@ -115,7 +115,7 @@ class FinancialWorkload:
             # Preserve the earlier programmatic action-backend contract.
             action = parse_action(output)
         else:
-            from demo.strategies.base import strict_json
+            from microscope.protocol import strict_json
             observation = strict_json(output)
             started_verification = time.perf_counter()
             current_stage['verification'] = {'mode': verification, 'status': 'running'}

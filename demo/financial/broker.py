@@ -3,7 +3,7 @@
 import json
 import sqlite3
 from pathlib import Path
-from demo.strategies.deterministic import THRESHOLD_CENTS
+from demo.financial.strategies.deterministic import THRESHOLD_CENTS
 
 class ScopedBroker:
     def __init__(self, path, target, policy, budget):
